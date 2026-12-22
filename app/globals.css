@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  --spring: #f3f3e9;
+  --ink: #1c1b1a;
+  --cinnabar: #e33529;
+  --cherub: #f4ced3;
+  --sail: #afd8fb;
+  --cobalt: #2b52d9;
+  --marigold: #f2a900;
+  --grey: #6b6862;
+  --grey-soft: #a09c92;
+}
+
+@theme inline {
+  --color-spring: var(--spring);
+  --color-ink: var(--ink);
+  --color-cinnabar: var(--cinnabar);
+  --color-cherub: var(--cherub);
+  --color-sail: var(--sail);
+  --color-cobalt: var(--cobalt);
+  --color-marigold: var(--marigold);
+  --color-grey: var(--grey);
+  --color-grey-soft: var(--grey-soft);
+  --font-social: var(--font-social);
+  --font-helvetica: var(--font-helvetica);
+  --font-impact: var(--font-impact);
+}
+
+/* Tailwind v4 utility for class-based section cursor colors:
+   e.g. className="cursor-color-cinnabar" or className="cursor-color-[#ff00aa]" */
+@utility cursor-color-* {
+  --cursor-color: --value(--color-*, [color]);
+}
+
+/* Attribute-based section cursor colors:
+   e.g. data-cursor-color="cobalt" */
+[data-cursor-color="spring"] {
+  --cursor-color: var(--spring);
+}
+[data-cursor-color="ink"] {
+  --cursor-color: var(--ink);
+}
+[data-cursor-color="cinnabar"] {
+  --cursor-color: var(--cinnabar);
+}
+[data-cursor-color="cherub"] {
+  --cursor-color: var(--cherub);
+}
+[data-cursor-color="sail"] {
+  --cursor-color: var(--sail);
+}
+[data-cursor-color="cobalt"] {
+  --cursor-color: var(--cobalt);
+}
+[data-cursor-color="marigold"] {
+  --cursor-color: var(--marigold);
+}
+[data-cursor-color="grey"] {
+  --cursor-color: var(--grey);
+}
+[data-cursor-color="grey-soft"] {
+  --cursor-color: var(--grey-soft);
+}
+
+/* Hide the native OS cursor so only the custom cursor ball is visible */
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  *,
+  *::before,
+  *::after {
+    cursor: none !important;
+  }
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  background: var(--spring);
+  color: var(--ink);
+  font-family: var(--font-helvetica), Arial, Helvetica, sans-serif;
+}
+
+.cursor-ball-color {
+  background-color: var(--active-cursor-color);
+  transition: background-color 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cursor-ring-color {
+  border-color: var(--active-cursor-color);
+  transition: border-color 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
