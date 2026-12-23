@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
+import { unlockUiAudio } from "@/lib/ui-sounds";
 
 type PreloaderSlide =
   | { type: "text"; text: string; fontSize: string }
@@ -40,30 +41,42 @@ function createNoiseBuffer(ctx: AudioContext): AudioBuffer {
 const GRAIN_DATA_URI =
   "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
-export default function Preloader() {
+interface PreloaderProps {
+  onComplete?: () => void;
+}
+
+export default function Preloader({ onComplete }: PreloaderProps) {
   const [isMounted, setIsMounted] = useState(true);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [needsGesture, setNeedsGesture] = useState(false);
+  const [started, setStarted] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const noiseRef = useRef<HTMLDivElement>(null);
-  const controlsRef = useRef<HTMLDivElement>(null);
   const topCurtainRef = useRef<HTMLDivElement>(null);
   const bottomCurtainRef = useRef<HTMLDivElement>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const soundEnabledRef = useRef(true);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const noiseBufRef = useRef<AudioBuffer | null>(null);
   const loadedCountRef = useRef(0);
   const imagesReadyResolveRef = useRef<(() => void) | null>(null);
+  const hasStartedRef = useRef(false);
+  const hasCompletedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  const prevOverflowRef = useRef<string>("");
+  const scrollRestoredRef = useRef(false);
 
-  const ensureAudio = () => {
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  const ensureAudio = useCallback(() => {
     try {
       let ctx = audioCtxRef.current;
-      if (!ctx) {
+      // Guard against closed state during React Strict Mode remounts
+      if (!ctx || ctx.state === "closed") {
         const AudioCtor =
           window.AudioContext ||
           (window as unknown as { webkitAudioContext?: typeof AudioContext })
@@ -72,29 +85,30 @@ export default function Preloader() {
         ctx = new AudioCtor();
         audioCtxRef.current = ctx;
         noiseBufRef.current = createNoiseBuffer(ctx);
-        ctx.addEventListener("statechange", () => {
-          setAudioUnlocked(ctx?.state === "running");
-        });
-        if (ctx.state === "running") {
-          queueMicrotask(() => setAudioUnlocked(true));
-        }
-      }
-      if (ctx.state === "suspended") {
-        ctx
-          .resume()
-          .then(() => {
-            setAudioUnlocked(ctx?.state === "running");
-          })
-          .catch(() => { });
       }
       return ctx;
     } catch {
       return null;
     }
-  };
+  }, []);
+
+  const closeAudio = useCallback(() => {
+    const ctx = audioCtxRef.current;
+    if (ctx && ctx.state !== "closed") {
+      ctx.close().catch(() => { });
+    }
+    audioCtxRef.current = null;
+    noiseBufRef.current = null;
+  }, []);
+
+  const restoreScroll = useCallback(() => {
+    if (scrollRestoredRef.current) return;
+    scrollRestoredRef.current = true;
+    document.documentElement.style.overflow = prevOverflowRef.current;
+    ScrollSmoother.get()?.paused(false);
+  }, []);
 
   const playClack = (pitchScale = 1, gainScale = 0.78) => {
-    if (!soundEnabledRef.current) return;
     const ctx = audioCtxRef.current;
     const noiseBuf = noiseBufRef.current;
     if (!ctx || !noiseBuf || ctx.state !== "running") return;
@@ -138,7 +152,6 @@ export default function Preloader() {
   };
 
   const playShutterSeal = () => {
-    if (!soundEnabledRef.current) return;
     const ctx = audioCtxRef.current;
     if (!ctx || ctx.state !== "running") return;
 
@@ -161,7 +174,6 @@ export default function Preloader() {
   };
 
   const playCurtainOpen = () => {
-    if (!soundEnabledRef.current) return;
     const ctx = audioCtxRef.current;
     if (!ctx || ctx.state !== "running") return;
 
@@ -183,22 +195,6 @@ export default function Preloader() {
     }
   };
 
-  const handleToggleSound = () => {
-    const isCurrentlyAudible =
-      soundEnabledRef.current && audioCtxRef.current?.state === "running";
-
-    if (isCurrentlyAudible) {
-      soundEnabledRef.current = false;
-      setSoundEnabled(false);
-      return;
-    }
-
-    soundEnabledRef.current = true;
-    setSoundEnabled(true);
-    ensureAudio();
-    window.setTimeout(() => playClack(1.08, 0.72), 20);
-  };
-
   const handleImageReady = () => {
     loadedCountRef.current += 1;
     if (loadedCountRef.current >= 3) {
@@ -207,44 +203,128 @@ export default function Preloader() {
     }
   };
 
-  useEffect(() => {
-    // Sound defaults ON; resume immediately on load or first non-toggle gesture if browser blocks autoplay
-    ensureAudio();
-    const unlockOnGesture = (e: Event) => {
-      if (
-        e.target instanceof Element &&
-        e.target.closest("[data-sound-toggle]")
-      ) {
-        return;
-      }
-      if (soundEnabledRef.current) ensureAudio();
-    };
-    window.addEventListener("pointerdown", unlockOnGesture, { once: true, passive: true });
-    window.addEventListener("keydown", unlockOnGesture, { once: true });
-    window.addEventListener("touchstart", unlockOnGesture, { once: true, passive: true });
+  // Real user gesture unlocks AudioContext synchronously (required by Safari/iOS) and launches the sequence
+  const handleStart = useCallback(() => {
+    if (hasStartedRef.current) return;
+    hasStartedRef.current = true;
 
-    // Lock scroll & ScrollSmoother while preloader runs
-    const prevOverflow = document.documentElement.style.overflow;
+    unlockUiAudio();
+    const ctx = ensureAudio();
+    if (ctx && ctx.state === "suspended") {
+      ctx.resume().catch(() => { });
+    }
+
+    setNeedsGesture(false);
+    setStarted(true);
+  }, [ensureAudio]);
+
+  // 1. Lock scroll immediately on mount (covers both the Enter gate and the preloader) & clean up audio on unmount
+  useEffect(() => {
+    scrollRestoredRef.current = false;
+    prevOverflowRef.current = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     ScrollSmoother.get()?.paused(true);
+
+    return () => {
+      restoreScroll();
+      closeAudio();
+    };
+  }, [restoreScroll, closeAudio]);
+
+  // 2. Probe autoplay permission on mount; auto-start if allowed, otherwise show the minimal Enter gate
+  useEffect(() => {
+    if (hasStartedRef.current) return;
+
+    // Skip the Enter gate when reduced motion is preferred
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      hasStartedRef.current = true;
+      queueMicrotask(() => setStarted(true));
+      return;
+    }
+
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state === "running") {
+      unlockUiAudio();
+      hasStartedRef.current = true;
+      queueMicrotask(() => setStarted(true));
+      return;
+    }
+
+    let settled = false;
+
+    // Browsers often leave ctx.resume() pending indefinitely when autoplay is blocked,
+    // so race it against a short timeout to display the Enter gate promptly.
+    const probeTimer = window.setTimeout(() => {
+      if (!settled && ctx.state !== "running") {
+        settled = true;
+        setNeedsGesture(true);
+      }
+    }, 120);
+
+    ctx
+      .resume()
+      .then(() => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(probeTimer);
+        if (ctx.state === "running") {
+          unlockUiAudio();
+          hasStartedRef.current = true;
+          setStarted(true);
+        } else {
+          setNeedsGesture(true);
+        }
+      })
+      .catch(() => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(probeTimer);
+        setNeedsGesture(true);
+      });
+
+    return () => {
+      settled = true;
+      window.clearTimeout(probeTimer);
+    };
+  }, [ensureAudio]);
+
+  // 3. Allow Enter / Space to dismiss the Enter gate with sound unlocked
+  useEffect(() => {
+    if (!needsGesture || started) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handleStart();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [needsGesture, started, handleStart]);
+
+  // 4. Run the GSAP preloader timeline once started
+  useEffect(() => {
+    if (!started) return;
 
     let cancelled = false;
     let mainTl: gsap.core.Timeline | null = null;
     let grainTimer: number | null = null;
     const mm = gsap.matchMedia();
 
-    const emitPreloaderOpening = () => {
-      window.__preloaderDone = true;
-      window.dispatchEvent(new Event("preloader-opening"));
+    const notifyComplete = () => {
+      if (hasCompletedRef.current) return;
+      hasCompletedRef.current = true;
+      onCompleteRef.current?.();
     };
 
     const finish = () => {
       if (cancelled) return;
-      emitPreloaderOpening();
-      document.documentElement.style.overflow = prevOverflow;
-      ScrollSmoother.get()?.paused(false);
+      restoreScroll();
+      closeAudio();
       window.dispatchEvent(new Event("cursor-scroll-update"));
       setIsMounted(false);
+      notifyComplete();
     };
 
     const showSlide = (idx: number) => {
@@ -268,7 +348,6 @@ export default function Preloader() {
       (context) => {
         const { isReduced } = context.conditions ?? {};
         if (isReduced) {
-          emitPreloaderOpening();
           const root = rootRef.current;
           if (!root) {
             finish();
@@ -303,8 +382,7 @@ export default function Preloader() {
           const bottomCurtain = bottomCurtainRef.current;
           const backdrop = backdropRef.current;
           const stage = stageRef.current;
-          const controls = controlsRef.current;
-          if (!topCurtain || !bottomCurtain || !backdrop || !stage || !controls) {
+          if (!topCurtain || !bottomCurtain || !backdrop || !stage) {
             finish();
             return;
           }
@@ -381,7 +459,6 @@ export default function Preloader() {
               playShutterSeal();
               stage.style.opacity = "0";
               if (noise) noise.style.opacity = "0";
-              controls.style.opacity = "0";
               backdrop.style.opacity = "0";
             },
             undefined,
@@ -393,7 +470,6 @@ export default function Preloader() {
           tl.call(
             () => {
               playCurtainOpen();
-              emitPreloaderOpening();
             },
             undefined,
             openTime
@@ -419,9 +495,6 @@ export default function Preloader() {
 
     return () => {
       cancelled = true;
-      window.removeEventListener("pointerdown", unlockOnGesture);
-      window.removeEventListener("keydown", unlockOnGesture);
-      window.removeEventListener("touchstart", unlockOnGesture);
       imagesReadyResolveRef.current = null;
       if (grainTimer !== null) {
         window.clearInterval(grainTimer);
@@ -429,14 +502,8 @@ export default function Preloader() {
       }
       mainTl?.kill();
       mm.revert();
-      document.documentElement.style.overflow = prevOverflow;
-      ScrollSmoother.get()?.paused(false);
-      if (audioCtxRef.current) {
-        audioCtxRef.current.close().catch(() => { });
-        audioCtxRef.current = null;
-      }
     };
-  }, []);
+  }, [started, restoreScroll, closeAudio]);
 
   if (!isMounted) return null;
 
@@ -454,6 +521,48 @@ export default function Preloader() {
         aria-hidden="true"
         className="absolute inset-0 bg-black"
       />
+
+      {/* Enter gate matching the site's warm spring/cinnabar editorial aesthetic */}
+      {needsGesture && !started && (
+        <button
+          type="button"
+          onClick={handleStart}
+          aria-label="Enter site"
+          data-cursor-color="cinnabar"
+          className="group absolute inset-0 z-28 flex cursor-pointer flex-col items-center justify-between bg-spring px-6 py-8 text-cinnabar focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-cinnabar md:px-12 md:py-10"
+        >
+          <span
+            aria-hidden="true"
+            className="block h-9 aspect-[122.13/43.45] bg-cinnabar md:h-10"
+            style={{
+              WebkitMaskImage: 'url("/logo/logo.svg")',
+              maskImage: 'url("/logo/logo.svg")',
+              WebkitMaskRepeat: "no-repeat",
+              maskRepeat: "no-repeat",
+              WebkitMaskSize: "contain",
+              maskSize: "contain",
+              WebkitMaskPosition: "center",
+              maskPosition: "center",
+            }}
+          />
+
+          <div className="flex flex-col items-center gap-4 text-center md:gap-5">
+            <span className="block font-impact text-[clamp(4.25rem,16vw,10.5rem)] leading-[0.86] uppercase tracking-tight text-cinnabar transition-transform duration-300 ease-out group-hover:scale-[1.03]">
+              Enter
+            </span>
+            <span className="font-social text-[10px] uppercase tracking-[0.22em] text-ink/55 transition-colors duration-200 group-hover:text-cinnabar md:text-[11px]">
+              Click anywhere or press Enter
+            </span>
+          </div>
+
+          <span
+            aria-hidden="true"
+            className="font-social text-[10px] uppercase tracking-[0.22em] text-ink/35"
+          >
+            sayeed
+          </span>
+        </button>
+      )}
 
       {/* Full-page stage cycling full-bleed images and viewport-fitted cinnabar Impact text */}
       <div ref={stageRef} className="relative h-full w-full overflow-hidden">
@@ -493,7 +602,7 @@ export default function Preloader() {
         ))}
       </div>
 
-      {/* Animated 35mm film grain over the pitch-black bg, cinnabar text, and full-bleed photos */}
+      {/* Animated 35mm film grain layered over the Enter gate, cinnabar text, and full-bleed photos */}
       <div
         ref={noiseRef}
         aria-hidden="true"
@@ -503,27 +612,8 @@ export default function Preloader() {
           backgroundSize: "180px 180px",
           filter: "contrast(135%) brightness(108%)",
         }}
-        className="pointer-events-none absolute -inset-[15%] z-10 opacity-[0.15] will-change-transform"
+        className="pointer-events-none absolute -inset-[15%] z-25 opacity-[0.15] will-change-transform"
       />
-
-      {/* Show prompt only while sound is off/blocked; hide completely once sound is on */}
-      <div
-        ref={controlsRef}
-        className="pointer-events-none absolute right-6 bottom-6 z-20 md:right-12 md:bottom-8"
-      >
-        {!(soundEnabled && audioUnlocked) && (
-          <button
-            type="button"
-            onClick={handleToggleSound}
-            data-sound-toggle
-            aria-label="Turn on preloader sound"
-            data-cursor-color="cinnabar"
-            className="pointer-events-auto font-social text-xs uppercase tracking-widest text-spring/80 transition-colors duration-200 hover:text-cinnabar focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cinnabar"
-          >
-            Click to turn on sound
-          </button>
-        )}
-      </div>
 
       {/* Top & bottom pitch-black curtains closing during fast-forward, then opening to reveal hero */}
       <div

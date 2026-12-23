@@ -4,22 +4,26 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { SplitText } from "gsap/SplitText";
+import {
+  playHeroCloudPop,
+  playHeroImageReveal,
+  playHeroTextReveal,
+  playTypewriterTick,
+  playUiSound,
+} from "@/lib/ui-sounds";
 
 gsap.registerPlugin(SplitText);
 
 const TAGLINE = "FULLSTACK DEVELOPER / PROGRAMMER";
 const DEFAULT_VISITOR = "FRIEND";
 const MAX_VISITOR_LENGTH = 18;
-const PRELOADER_OPEN_EVENT = "preloader-opening";
 
 // Tiny cloud accent path matching the Navbar logo mark
 const MINI_CLOUD_PATH =
   "M43.46 19.14C48.14 18.24 53.48 20.15 56.55 23.79C56.81 24.1 57.06 24.41 57.32 24.72C57.76 24.43 58.19 24.14 58.63 23.85C62.53 21.24 65.7 20.32 70.83 20.31C72.06 20.31 73.29 20.31 74.52 20.31C75.12 20.52 75.72 20.72 76.32 20.93C82.61 23.14 87.64 27.31 90.18 32.42C94 40.04 91.94 50.66 85.83 54.89C85.68 54.99 85.53 55.1 85.38 55.2C85.48 55.68 85.59 56.15 85.69 56.63C86.05 58.4 86.06 61.74 85.7 63.39C83.28 74.87 68.69 80.02 56.71 73.63C56.11 73.31 55.52 72.99 54.92 72.67C54.34 73.26 53.75 73.85 53.17 74.44C45.91 81.76 31.93 80.17 27.71 71.56C27.47 71.06 27.22 70.56 26.98 70.06C26.61 70.02 26.25 69.97 25.88 69.93C14.37 68.59 6.06 56.94 6.02 42.08C6 33.69 6.93 32.85 12.24 36.47C16.43 39.32 17.32 39.74 19.78 40C20.18 40.04 20.57 40.09 20.97 40.13C21.08 39.77 21.2 39.41 21.31 39.05C22.65 34.82 26.82 31.94 31.29 32.18C31.84 32.21 32.4 32.25 32.95 32.28C32.95 31.92 32.95 31.56 32.95 31.2C32.95 25.66 37.67 20.25 43.46 19.14Z";
 
-declare global {
-  interface Window {
-    __preloaderDone?: boolean;
-  }
+interface HeroProps {
+  startAnimation: boolean;
 }
 
 function getVisitorFontSize(len: number): string {
@@ -29,7 +33,7 @@ function getVisitorFontSize(len: number): string {
   return "clamp(1.7rem, 4.4vw, 4.25rem)";
 }
 
-export default function Hero() {
+export default function Hero({ startAnimation }: HeroProps) {
   const [visitorName, setVisitorName] = useState(DEFAULT_VISITOR);
   const [draftName, setDraftName] = useState(DEFAULT_VISITOR);
   const [isEditing, setIsEditing] = useState(false);
@@ -107,14 +111,16 @@ export default function Hero() {
     setIsEditing(false);
   };
 
-  // Sync hero entrance and character-by-character typing with the preloader curtain opening
+  // Start hero entrance and character-by-character typing strictly after the preloader finishes
   useEffect(() => {
+    if (!startAnimation || hasStartedRef.current) return;
+
     let cancelled = false;
     let typeTimer: number | null = null;
     let blinkTimer: number | null = null;
-    let fallbackTimer: number | null = null;
     let tl: gsap.core.Timeline | null = null;
     const activeSplits: SplitText[] = [];
+    const soundCancels: (() => void)[] = [];
 
     const clearTimers = () => {
       if (typeTimer !== null) {
@@ -124,10 +130,6 @@ export default function Hero() {
       if (blinkTimer !== null) {
         window.clearTimeout(blinkTimer);
         blinkTimer = null;
-      }
-      if (fallbackTimer !== null) {
-        window.clearTimeout(fallbackTimer);
-        fallbackTimer = null;
       }
     };
 
@@ -139,11 +141,12 @@ export default function Hero() {
 
       const typeNext = () => {
         if (cancelled) return;
+        const ch = TAGLINE[idx];
         idx += 1;
         setTypedCount(idx);
+        if (ch) playTypewriterTick(ch);
 
         if (idx < TAGLINE.length) {
-          const ch = TAGLINE[idx - 1];
           // Slightly longer breath on slashes/spaces for natural typing cadence
           const delay =
             ch === "/" ? 95 : ch === " " ? 42 : 28 + Math.random() * 24;
@@ -165,10 +168,6 @@ export default function Hero() {
     const startHeroAnimation = async () => {
       if (cancelled || hasStartedRef.current) return;
       hasStartedRef.current = true;
-      if (fallbackTimer !== null) {
-        window.clearTimeout(fallbackTimer);
-        fallbackTimer = null;
-      }
 
       const prefersReduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)"
@@ -214,6 +213,9 @@ export default function Hero() {
       // 1) Portrait wipes cleanly up into place via GPU clipPath + gentle transform
       if (portraitRef.current) {
         gsap.set(portraitRef.current, { opacity: 1 });
+        tl.call(() => {
+          soundCancels.push(playHeroImageReveal());
+        }, undefined, 0.16);
         tl.fromTo(
           portraitRef.current,
           { clipPath: "inset(100% 0% 0% 0%)", y: 24 },
@@ -272,6 +274,7 @@ export default function Hero() {
           at: 0.5,
         };
         gsap.set(cloud, { opacity: 1 });
+        tl?.call(() => playHeroCloudPop(i), undefined, origin.at);
         tl?.from(
           cloud,
           {
@@ -311,12 +314,15 @@ export default function Hero() {
         },
       ];
 
-      wordConfigs.forEach(({ wrap, target, at }) => {
+      wordConfigs.forEach(({ wrap, target, at }, wordIdx) => {
         if (!wrap || !target) return;
         const split = SplitText.create(target, { type: "lines", mask: "lines" });
         activeSplits.push(split);
         // Reveal wrapper now that SplitText masks conceal each line cleanly below
         gsap.set(wrap, { opacity: 1 });
+        tl?.call(() => {
+          soundCancels.push(playHeroTextReveal(wordIdx));
+        }, undefined, at);
         tl?.from(
           split.lines,
           {
@@ -335,24 +341,16 @@ export default function Hero() {
       tl.call(startTypewriter, undefined, 0.76);
     };
 
-    if (window.__preloaderDone) {
-      startHeroAnimation();
-    } else {
-      window.addEventListener(PRELOADER_OPEN_EVENT, startHeroAnimation, {
-        once: true,
-      });
-      // Safety fallback in case preloader event never fires
-      fallbackTimer = window.setTimeout(startHeroAnimation, 7000);
-    }
+    startHeroAnimation();
 
     return () => {
       cancelled = true;
-      window.removeEventListener(PRELOADER_OPEN_EVENT, startHeroAnimation);
       clearTimers();
+      soundCancels.forEach((cancel) => cancel());
       tl?.kill();
       activeSplits.forEach((s) => s.revert());
     };
-  }, []);
+  }, [startAnimation]);
 
   const typedText = TAGLINE.slice(0, typedCount);
 
@@ -497,11 +495,15 @@ export default function Hero() {
                   type="text"
                   value={draftName}
                   maxLength={MAX_VISITOR_LENGTH}
-                  onChange={(e) => setDraftName(e.target.value)}
+                  onChange={(e) => {
+                    setDraftName(e.target.value);
+                    playUiSound("type");
+                  }}
                   onBlur={commitEdit}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
+                      playUiSound("submit");
                       commitEdit();
                     } else if (e.key === "Escape") {
                       e.preventDefault();

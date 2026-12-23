@@ -9,6 +9,10 @@ import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother, useGSAP);
 
+gsap.config({
+  force3D: true
+})
+
 interface SmoothScrollProps {
   children: React.ReactNode;
   /** Scroll smoothing duration in seconds (default 1.2) */

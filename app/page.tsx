@@ -1,4 +1,4 @@
-import Hero from "@/components/Hero";
+import HomeShell from "@/components/HomeShell";
 
 const SECTIONS = [
   {
@@ -45,8 +45,7 @@ const SECTIONS = [
 
 export default function HomePage() {
   return (
-    <main className="flex flex-col">
-      <Hero />
+    <HomeShell>
       {SECTIONS.map((section) => (
         <section
           key={section.id}
@@ -80,6 +79,6 @@ export default function HomePage() {
           </div>
         </section>
       ))}
-    </main>
+    </HomeShell>
   );
 }

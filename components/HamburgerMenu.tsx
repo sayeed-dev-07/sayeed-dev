@@ -5,6 +5,11 @@ import Link from "next/link";
 import gsap from "gsap";
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
+import {
+  playCloudBounce,
+  playCloudTravel,
+  playUiSound,
+} from "@/lib/ui-sounds";
 
 gsap.registerPlugin(MorphSVGPlugin, ScrollSmoother);
 
@@ -175,6 +180,7 @@ export default function HamburgerMenu({
   const linkHoverTlsRef = useRef<(gsap.core.Timeline | null)[]>([]);
   const idleBobTweenRef = useRef<gsap.core.Tween | null>(null);
   const cancelFlightRef = useRef<(() => void) | null>(null);
+  const cloudSoundCancelRef = useRef<(() => void) | null>(null);
   const pendingCloseTimerRef = useRef<number | null>(null);
   const closeMenuRef = useRef<() => void>(() => {});
 
@@ -350,6 +356,8 @@ export default function HamburgerMenu({
       window.clearTimeout(pendingCloseTimerRef.current);
       pendingCloseTimerRef.current = null;
     }
+    cloudSoundCancelRef.current?.();
+    cloudSoundCancelRef.current = null;
     cancelFlightRef.current?.();
     cancelFlightRef.current = null;
   };
@@ -411,6 +419,7 @@ export default function HamburgerMenu({
 
     if (toIdx > fromIdx) {
       // DROP DOWN with real gravity, outward sway, stretch, impact squash & bounces
+      cloudSoundCancelRef.current = playCloudTravel("down");
       const dropDist = Math.max(target.y - start.y, 60);
       let curY = start.y;
       let vy = -230; // brief upward anticipation pop before plummeting
@@ -442,6 +451,7 @@ export default function HamburgerMenu({
           const impactSpeed = Math.abs(vy);
 
           if (impactSpeed > MIN_BOUNCE_VY && bounceCount < 3) {
+            playCloudBounce(Math.min(impactSpeed / 950, 1));
             vy = -impactSpeed * DROP_RESTITUTION;
             const squash = Math.min(impactSpeed / 1950, 0.44);
             scaleX = 1 + squash;
@@ -475,6 +485,7 @@ export default function HamburgerMenu({
       gsap.ticker.add(tickFn);
     } else if (toIdx < fromIdx) {
       // FLY UP from lower navlink to higher navlink on an airy curved swoosh arc + spring settle
+      cloudSoundCancelRef.current = playCloudTravel("up");
       const riseDist = Math.max(start.y - target.y, 60);
       const arcOutX = -Math.min(Math.max(riseDist * 0.24, 28), 64);
       const state = {
@@ -541,6 +552,7 @@ export default function HamburgerMenu({
           0.25
         )
         // 3) Settle onto the top slot with bouncy squash
+        .call(() => playCloudBounce(0.62), undefined, 0.42)
         .to(
           state,
           {
@@ -568,6 +580,7 @@ export default function HamburgerMenu({
         );
     } else {
       // SAME LINK: happy vertical hop & bounce in place
+      cloudSoundCancelRef.current = playCloudTravel("hop");
       let curY = start.y;
       let vy = HOP_LAUNCH_VY;
       let scaleX = 0.78;
@@ -585,6 +598,7 @@ export default function HamburgerMenu({
           curY = target.y;
           const impactSpeed = Math.abs(vy);
           if (impactSpeed > MIN_BOUNCE_VY && bounceCount < 2) {
+            playCloudBounce(Math.min(impactSpeed / 820, 0.85));
             vy = -impactSpeed * 0.44;
             const squash = Math.min(impactSpeed / 1700, 0.36);
             scaleX = 1 + squash;
@@ -1474,6 +1488,7 @@ export default function HamburgerMenu({
 
     // Stop any in-flight text hover animation so clicking never animates the letters
     linkHoverTlsRef.current.forEach((tl) => tl?.kill());
+    playUiSound("navClick");
 
     // Slide only the clicked link slightly to the right
     const prefersReduced = window.matchMedia(
@@ -1630,8 +1645,15 @@ export default function HamburgerMenu({
                     aria-label={item.label}
                     aria-current={activeIdx === idx ? "location" : undefined}
                     data-cursor-color="cinnabar"
-                    onMouseEnter={() => animateLinkHover(idx, true)}
-                    onMouseLeave={() => animateLinkHover(idx, false)}
+                    data-custom-sound
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "touch") return;
+                      animateLinkHover(idx, true);
+                    }}
+                    onPointerLeave={(e) => {
+                      if (e.pointerType === "touch") return;
+                      animateLinkHover(idx, false);
+                    }}
                     onFocus={(e) => {
                       if (e.currentTarget.matches(":focus-visible")) {
                         animateLinkHover(idx, true);
@@ -1692,9 +1714,8 @@ export default function HamburgerMenu({
 
         <div
           ref={metaRef}
-          className="relative z-10 flex items-center justify-between border-t border-spring/15 pt-5 font-social text-xs uppercase tracking-widest text-spring/60"
+          className="relative z-10 flex items-center justify-end font-social text-xs uppercase tracking-widest text-spring/60"
         >
-          <span>Menu</span>
           <span>Press Esc to close</span>
         </div>
       </div>
