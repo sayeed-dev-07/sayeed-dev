@@ -1,14 +1,6 @@
+import Hero from "@/components/Hero";
+
 const SECTIONS = [
-  {
-    id: "spring",
-    label: "Spring + Ink Cursor",
-    bgClass: "bg-spring text-ink",
-    cursorProp: { "data-cursor-color": "ink" },
-    badge: 'data-cursor-color="ink"',
-    fontClass: "font-impact",
-    title: "Move around & click to bounce.",
-    copy: "Built with gsap.quickTo for the lead ball, a frame-rate independent ticker trail, and CSS variable transitions for smooth section colors.",
-  },
   {
     id: "cinnabar",
     label: "Cinnabar + Spring Cursor",
@@ -54,9 +46,11 @@ const SECTIONS = [
 export default function HomePage() {
   return (
     <main className="flex flex-col">
+      <Hero />
       {SECTIONS.map((section) => (
         <section
           key={section.id}
+          id={section.id}
           {...section.cursorProp}
           className={`flex min-h-[70vh] flex-col justify-between p-8 md:p-16 ${section.bgClass}`}
         >

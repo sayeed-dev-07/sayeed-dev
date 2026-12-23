@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import CursorBall from "@/components/CursorBall";
+import Navbar from "@/components/Navbar";
+import Preloader from "@/components/Preloader";
 import SmoothScroll from "@/components/SmoothScroll";
 import "./globals.css";
 
@@ -35,6 +37,8 @@ export default function RootLayout({
         className={`${social.variable} ${helvetica.variable} ${impact.variable} min-h-full flex flex-col bg-spring text-ink font-helvetica antialiased`}
       >
         <CursorBall />
+        <Preloader />
+        <Navbar />
         <SmoothScroll>{children}</SmoothScroll>
       </body>
     </html>
