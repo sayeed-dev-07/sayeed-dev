@@ -459,7 +459,7 @@ export default function Hero() {
         <div
           ref={portraitRef}
           style={{ opacity: 0, clipPath: "inset(100% 0% 0% 0%)" }}
-          className="pointer-events-none absolute inset-x-0 -bottom-8 z-10 flex justify-center will-change-[clip-path,transform] md:inset-0 md:-bottom-12 md:items-end"
+          className="pointer-events-none absolute inset-x-0 bottom-24 z-10 flex justify-center will-change-[clip-path,transform] md:inset-0 md:-bottom-12 md:items-end"
         >
           <div className="relative h-[52dvh] w-[min(78vw,460px)] md:h-[min(86dvh,800px)] md:w-[min(42vw,500px)]">
             <Image
