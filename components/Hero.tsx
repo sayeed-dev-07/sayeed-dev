@@ -47,6 +47,9 @@ export default function Hero({ startAnimation }: HeroProps) {
   const visitorWrapRef = useRef<HTMLDivElement>(null);
   const visitorTextRef = useRef<HTMLSpanElement>(null);
   const meetRef = useRef<HTMLSpanElement>(null);
+  const taglineWrapRef = useRef<HTMLDivElement>(null);
+  const taglineRef = useRef<HTMLParagraphElement>(null);
+  const taglineMeasureRef = useRef<HTMLSpanElement>(null);
   const sayeedRef = useRef<HTMLSpanElement>(null);
   const portraitRef = useRef<HTMLDivElement>(null);
   const leftLinesRef = useRef<SVGSVGElement>(null);
@@ -110,6 +113,53 @@ export default function Hero({ startAnimation }: HeroProps) {
     setDraftName(visitorName);
     setIsEditing(false);
   };
+
+  // Lock the tagline's md+ font-size in em so it spans 100% of SAYEED's width flush edge-to-edge
+  useEffect(() => {
+    let cancelled = false;
+    const mq = window.matchMedia("(min-width: 768px)");
+
+    const syncTaglineWidth = () => {
+      if (cancelled || !mq.matches) return;
+      const wrap = taglineWrapRef.current;
+      const taglineEl = taglineRef.current;
+      const measureEl = taglineMeasureRef.current;
+      const sayeedEl = sayeedRef.current;
+      if (!wrap || !taglineEl || !measureEl || !sayeedEl) return;
+
+      const parentSize = parseFloat(getComputedStyle(wrap).fontSize);
+      const currentTaglineSize = parseFloat(getComputedStyle(taglineEl).fontSize);
+      const targetWidth = sayeedEl.getBoundingClientRect().width;
+      const naturalWidth = measureEl.getBoundingClientRect().width;
+
+      if (
+        parentSize <= 0 ||
+        currentTaglineSize <= 0 ||
+        targetWidth <= 0 ||
+        naturalWidth <= 0 ||
+        Math.abs(targetWidth - naturalWidth) < 0.4
+      ) {
+        return;
+      }
+
+      const nextEm =
+        (currentTaglineSize * (targetWidth / naturalWidth)) / parentSize;
+      wrap.style.setProperty("--tagline-size", `${nextEm.toFixed(4)}em`);
+    };
+
+    syncTaglineWidth();
+    document.fonts?.ready.then(syncTaglineWidth);
+
+    const observer = new ResizeObserver(syncTaglineWidth);
+    if (sayeedRef.current) observer.observe(sayeedRef.current);
+    mq.addEventListener("change", syncTaglineWidth);
+
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      mq.removeEventListener("change", syncTaglineWidth);
+    };
+  }, []);
 
   // Start hero entrance and character-by-character typing strictly after the preloader finishes
   useEffect(() => {
@@ -461,7 +511,7 @@ export default function Hero({ startAnimation }: HeroProps) {
         >
           <div className="relative h-[52dvh] w-[min(78vw,460px)] md:h-[min(86dvh,800px)] md:w-[min(42vw,500px)]">
             <Image
-              src="/images/hero.png"
+              src="/images/hero.webp"
               alt="Sayeed illustration"
               fill
               preload
@@ -552,20 +602,28 @@ export default function Hero({ startAnimation }: HeroProps) {
             MEET
           </span>
 
-          {/* Tagline sized relative to SAYEED and locked to its exact width (never overflows) */}
+          {/* Tagline spans 100% of SAYEED's width on md+ and stays right-aligned on smaller screens */}
           <div
+            ref={taglineWrapRef}
             style={{ fontSize: "clamp(3.25rem, 9.2vw, 8.25rem)" }}
-            className="relative z-20 inline-flex  flex-col items-end self-end text-right"
+            className="relative z-20 inline-flex flex-col items-end self-end text-right"
           >
             <p
+              ref={taglineRef}
               aria-label={TAGLINE}
-              style={{ fontSize: "max(9px, 0.092em)" }}
-              className="relative mb-1.5 w-0 min-w-full font-social leading-snug uppercase tracking-[0.04em] text-ink md:mb-2"
+              className="relative mb-1.5 w-0 min-w-full font-social text-[max(9px,0.092em)] leading-snug uppercase tracking-[0.04em] text-ink md:mb-2 md:text-[length:var(--tagline-size,0.138em)] md:tracking-[0.01em] md:whitespace-nowrap"
             >
-              <span aria-hidden="true" className="invisible select-none">
+              <span
+                ref={taglineMeasureRef}
+                aria-hidden="true"
+                className="invisible inline-block select-none md:whitespace-nowrap"
+              >
                 {TAGLINE}
               </span>
-              <span aria-hidden="true" className="absolute pr-3 inset-0 text-right">
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 text-right md:text-left md:whitespace-nowrap"
+              >
                 {typedText}
                 {showCursor && (
                   <span

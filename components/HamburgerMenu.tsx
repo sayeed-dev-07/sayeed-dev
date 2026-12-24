@@ -8,6 +8,8 @@ import { ScrollSmoother } from "gsap/ScrollSmoother";
 import {
   playCloudBounce,
   playCloudTravel,
+  playMenuClose,
+  playMenuOpen,
   playUiSound,
 } from "@/lib/ui-sounds";
 
@@ -181,6 +183,7 @@ export default function HamburgerMenu({
   const idleBobTweenRef = useRef<gsap.core.Tween | null>(null);
   const cancelFlightRef = useRef<(() => void) | null>(null);
   const cloudSoundCancelRef = useRef<(() => void) | null>(null);
+  const menuSoundCancelRef = useRef<(() => void) | null>(null);
   const pendingCloseTimerRef = useRef<number | null>(null);
   const closeMenuRef = useRef<() => void>(() => {});
 
@@ -650,9 +653,9 @@ export default function HamburgerMenu({
     }
 
     const delays = entering
-      ? createAlternatingDelays(topChars.length, 0.14, 0.04)
-      : createAlternatingDelays(topChars.length, 0.12, 0.035);
-    const duration = entering ? 0.68 : 0.62;
+      ? createAlternatingDelays(topChars.length, 0.08, 0.024)
+      : createAlternatingDelays(topChars.length, 0.07, 0.02);
+    const duration = entering ? 0.42 : 0.38;
     const ease = "power3.inOut";
     const tl = gsap.timeline();
     linkHoverTlsRef.current[idx] = tl;
@@ -674,7 +677,7 @@ export default function HamburgerMenu({
         return;
       }
 
-      const charDuration = Math.max(0.12, duration * remaining);
+      const charDuration = Math.max(0.08, duration * remaining);
       const charDelay = remaining < 0.999 ? delays[i] * remaining : delays[i];
 
       tl.to(
@@ -986,6 +989,8 @@ export default function HamburgerMenu({
     resetAllLinkTexts();
 
     menuTlRef.current?.kill();
+    menuSoundCancelRef.current?.();
+    menuSoundCancelRef.current = null;
 
     const { x, y, maxRadius } = getButtonOrigin(buttonRef.current);
     const linkEls = linkInnerRefs.current.filter(
@@ -1087,6 +1092,9 @@ export default function HamburgerMenu({
       }
       return;
     }
+
+    // Desktop animated dual-pulse circle wipe sound (skipped on smaller/touch/reduced devices)
+    menuSoundCancelRef.current = playMenuOpen();
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -1267,6 +1275,8 @@ export default function HamburgerMenu({
     morphIconTo(isHoveredRef.current ? "cloud" : "bars");
 
     menuTlRef.current?.kill();
+    menuSoundCancelRef.current?.();
+    menuSoundCancelRef.current = null;
 
     const { x, y, maxRadius } = getButtonOrigin(buttonRef.current);
     const linkEls = linkInnerRefs.current.filter(
@@ -1338,6 +1348,9 @@ export default function HamburgerMenu({
       );
       return;
     }
+
+    // Desktop animated circle collapse wipe sound (skipped on smaller/touch/reduced devices)
+    menuSoundCancelRef.current = playMenuClose();
 
     const fullRadius = Math.round(maxRadius);
 
@@ -1557,6 +1570,8 @@ export default function HamburgerMenu({
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       stopFlight();
+      menuSoundCancelRef.current?.();
+      menuSoundCancelRef.current = null;
       stopIdleBob();
       iconTlRef.current?.kill();
       menuTlRef.current?.kill();

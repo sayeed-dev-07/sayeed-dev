@@ -40,6 +40,8 @@ function RouteScrollSync() {
     const smoother = ScrollSmoother.get();
     if (smoother) {
       smoother.scrollTo(0, false);
+    } else {
+      window.scrollTo(0, 0);
     }
     ScrollTrigger.refresh();
   }, [pathname]);
@@ -61,24 +63,42 @@ export default function SmoothScroll({
       const content = contentRef.current;
       if (!wrapper || !content) return;
 
-      const prefersReducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      if (prefersReducedMotion) return;
+      ScrollTrigger.config({ ignoreMobileResize: true });
 
-      const smoother = ScrollSmoother.create({
-        wrapper,
-        content,
-        smooth,
-        effects,
-        smoothTouch: 0.1,
-        onUpdate: () => {
-          window.dispatchEvent(new Event(SCROLL_SYNC_EVENT));
-        },
-      });
+      const mm = gsap.matchMedia();
+      let refreshId: number | null = null;
+
+      mm.add(
+        "(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+        () => {
+          const smoother = ScrollSmoother.create({
+            wrapper,
+            content,
+            smooth,
+            effects,
+            smoothTouch: 0,
+            onUpdate: () => {
+              window.dispatchEvent(new Event(SCROLL_SYNC_EVENT));
+            },
+          });
+
+          // Child ScrollTriggers mount before parent SmoothScroll, so refresh once smoother attaches
+          refreshId = requestAnimationFrame(() => ScrollTrigger.refresh());
+
+          return () => {
+            if (refreshId !== null) {
+              cancelAnimationFrame(refreshId);
+              refreshId = null;
+            }
+            smoother.kill();
+            refreshId = requestAnimationFrame(() => ScrollTrigger.refresh());
+          };
+        }
+      );
 
       return () => {
-        smoother.kill();
+        if (refreshId !== null) cancelAnimationFrame(refreshId);
+        mm.revert();
       };
     },
     { scope: wrapperRef, dependencies: [smooth, effects] }

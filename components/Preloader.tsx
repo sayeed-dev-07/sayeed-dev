@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { unlockUiAudio } from "@/lib/ui-sounds";
 
 type PreloaderSlide =
@@ -13,11 +14,11 @@ type PreloaderSlide =
 // Per-word min(vw, dvh) keeps Impact display text massive while auto-fitting both width and height
 const SLIDES: PreloaderSlide[] = [
   { type: "text", text: "WANDERER", fontSize: "min(22vw, 80dvh)" },
-  { type: "image", src: "/images/img4.jpeg", alt: "Wanderer frame" },
+  { type: "image", src: "/images/img4.webp", alt: "Wanderer frame" },
   { type: "text", text: "THINKER", fontSize: "min(27vw, 80dvh)" },
-  { type: "image", src: "/images/img2.jpeg", alt: "Thinker frame" },
+  { type: "image", src: "/images/img2.webp", alt: "Thinker frame" },
   { type: "text", text: "DEVELOPER", fontSize: "min(22vw, 80dvh)" },
-  { type: "image", src: "/images/img1.jpeg", alt: "Alone frame" },
+  { type: "image", src: "/images/img1.webp", alt: "Alone frame" },
 ];
 
 // Two full cycles (12 cuts) accelerating while the top & bottom curtains close
@@ -106,6 +107,7 @@ export default function Preloader({ onComplete }: PreloaderProps) {
     scrollRestoredRef.current = true;
     document.documentElement.style.overflow = prevOverflowRef.current;
     ScrollSmoother.get()?.paused(false);
+    requestAnimationFrame(() => ScrollTrigger.refresh());
   }, []);
 
   const playClack = (pitchScale = 1, gainScale = 0.78) => {

@@ -1,4 +1,6 @@
 import HomeShell from "@/components/HomeShell";
+import ProjectsSection from "@/components/ProjectsSection";
+import QuotesSection from "@/components/QuotesSection";
 
 const SECTIONS = [
   {
@@ -46,6 +48,8 @@ const SECTIONS = [
 export default function HomePage() {
   return (
     <HomeShell>
+      <QuotesSection />
+      <ProjectsSection />
       {SECTIONS.map((section) => (
         <section
           key={section.id}

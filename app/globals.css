@@ -104,3 +104,65 @@ body {
 .animate-caret-blink {
   animation: caret-blink 0.48s steps(1) infinite;
 }
+
+/* Projects section pinned wall: CSS sticky (svh) on touch/compact, GSAP pin on desktop fine-pointer */
+.projects-wall-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+
+.projects-wall-fade {
+  will-change: opacity;
+}
+
+.projects-cards-wrap {
+  margin-top: 22svh;
+}
+
+.projects-wall-runway {
+  height: 165svh;
+}
+
+@media (min-width: 640px) {
+  .projects-cards-wrap {
+    margin-top: 26svh;
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .projects-wall-pin {
+    position: relative;
+    height: 100dvh;
+  }
+
+  .projects-wall-fade {
+    will-change: transform, opacity;
+  }
+
+  .projects-cards-wrap {
+    margin-top: 38dvh;
+  }
+
+  .projects-wall-runway {
+    height: 185dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projects-wall-pin {
+    position: relative;
+    height: auto;
+    min-height: 68svh;
+  }
+
+  .projects-cards-wrap {
+    margin-top: 0;
+    padding-top: 2rem;
+    padding-bottom: 6rem;
+  }
+
+  .projects-wall-runway {
+    display: none;
+  }
+}

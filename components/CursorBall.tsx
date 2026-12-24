@@ -15,6 +15,12 @@ interface CursorBallProps {
   defaultColor?: string;
 }
 
+interface CursorMode {
+  label: string;
+  icon: "down" | "";
+  variant: "wave" | "";
+}
+
 const THEME_COLOR_NAMES = new Set([
   "spring",
   "ink",
@@ -33,12 +39,45 @@ const JUGGLE_VY = -480; // minimum upward velocity when clicking mid-air
 const RESTITUTION = 0.56; // bounce energy retention per floor impact
 const MIN_BOUNCE_VY = 75; // stop bouncing below this impact speed
 
+const LIGHT_CURSOR_COLORS = new Set([
+  "var(--spring)",
+  "var(--cherub)",
+  "var(--sail)",
+  "var(--marigold)",
+  "#f3f3e9",
+  "#f4ced3",
+  "#afd8fb",
+  "#f2a900",
+]);
+
 function normalizeColor(value: string): string {
   const trimmed = value.trim();
   if (THEME_COLOR_NAMES.has(trimmed)) {
     return `var(--${trimmed})`;
   }
   return trimmed;
+}
+
+function resolveCursorMode(target: Element | null): CursorMode {
+  if (!target) return { label: "", icon: "", variant: "" };
+  const el = target.closest<HTMLElement>("[data-cursor-label]");
+  const label = el?.dataset.cursorLabel?.trim() || "";
+  if (!label) return { label: "", icon: "", variant: "" };
+
+  const rawIcon = el?.dataset.cursorIcon?.trim().toLowerCase() || "";
+  const rawVariant = el?.dataset.cursorVariant?.trim().toLowerCase() || "";
+
+  return {
+    label,
+    icon: rawIcon === "down" ? "down" : "",
+    variant: rawVariant === "wave" ? "wave" : "",
+  };
+}
+
+function resolveLabelTextColor(bgColor: string): string {
+  return LIGHT_CURSOR_COLORS.has(bgColor.toLowerCase())
+    ? "var(--ink)"
+    : "var(--spring)";
 }
 
 function resolveCursorColor(target: Element | null, fallback: string): string {
@@ -64,6 +103,22 @@ function resolveCursorColor(target: Element | null, fallback: string): string {
   return computed || fallback;
 }
 
+function createWaveRibbonPath(phase: number): string {
+  const width = 120;
+  const baseY = 10;
+  const amp = 2.6;
+  const step = 12;
+  let d = `M 0 ${baseY + Math.sin(phase) * amp}`;
+  for (let x = step; x <= width; x += step) {
+    const prevX = x - step;
+    const midX = (prevX + x) / 2;
+    const midY = baseY + Math.sin(phase - (midX / width) * Math.PI * 3.2) * amp;
+    const endY = baseY + Math.sin(phase - (x / width) * Math.PI * 3.2) * amp;
+    d += ` Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${x} ${endY.toFixed(1)}`;
+  }
+  return d;
+}
+
 export default function CursorBall({
   size = 18,
   trailLength = 10,
@@ -71,6 +126,11 @@ export default function CursorBall({
 }: CursorBallProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const ballRef = useRef<HTMLSpanElement>(null);
+  const labelPillRef = useRef<HTMLSpanElement>(null);
+  const labelTextRef = useRef<HTMLSpanElement>(null);
+  const labelIconRef = useRef<SVGSVGElement>(null);
+  const labelWavePathRef = useRef<SVGPathElement>(null);
+  const labelWaveSvgRef = useRef<SVGSVGElement>(null);
   const shadowRef = useRef<HTMLSpanElement>(null);
   const ringRef = useRef<HTMLSpanElement>(null);
   const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -79,9 +139,26 @@ export default function CursorBall({
     () => {
       const root = rootRef.current;
       const ball = ballRef.current;
+      const labelPill = labelPillRef.current;
+      const labelText = labelTextRef.current;
+      const labelIcon = labelIconRef.current;
+      const labelWavePath = labelWavePathRef.current;
+      const labelWaveSvg = labelWaveSvgRef.current;
       const shadow = shadowRef.current;
       const ring = ringRef.current;
-      if (!root || !ball || !shadow || !ring) return;
+      if (
+        !root ||
+        !ball ||
+        !labelPill ||
+        !labelText ||
+        !labelIcon ||
+        !labelWavePath ||
+        !labelWaveSvg ||
+        !shadow ||
+        !ring
+      ) {
+        return;
+      }
 
       const isFinePointer = window.matchMedia("(pointer: fine)").matches;
       const prefersReducedMotion = window.matchMedia(
@@ -91,6 +168,11 @@ export default function CursorBall({
 
       const fallbackColor = normalizeColor(defaultColor);
       let activeColor = fallbackColor;
+      let activeLabel = "";
+      let activeIcon: "down" | "" = "";
+      let activeVariant: "wave" | "" = "";
+      let labelChars: HTMLSpanElement[] = [];
+      let wavePhase = 0;
       let lastHoveredEl: Element | null = null;
       let hasMoved = false;
       let isVisible = false;
@@ -108,6 +190,15 @@ export default function CursorBall({
       let scaleY = 1;
 
       root.style.setProperty("--active-cursor-color", fallbackColor);
+      root.style.setProperty(
+        "--active-cursor-text-color",
+        resolveLabelTextColor(fallbackColor)
+      );
+
+      gsap.set(labelPill, {
+        scale: 0,
+        opacity: 0,
+      });
 
       const dots = trailRefs.current.filter(
         (el): el is HTMLSpanElement => el !== null
@@ -139,6 +230,92 @@ export default function CursorBall({
         root.style.opacity = next ? "1" : "0";
       };
 
+      const renderLabelContent = (nextLabel: string, nextIcon: "down" | "", nextVariant: "wave" | "") => {
+        labelText.textContent = "";
+        labelChars = [];
+
+        if (nextVariant === "wave") {
+          for (const ch of Array.from(nextLabel)) {
+            const span = document.createElement("span");
+            span.textContent = ch === " " ? "\u00A0" : ch;
+            span.style.display = "inline-block";
+            span.style.willChange = "transform";
+            labelText.appendChild(span);
+            labelChars.push(span);
+          }
+          labelWaveSvg.style.opacity = "0.55";
+          labelPill.style.paddingBottom = "9px";
+          labelPill.style.paddingTop = "6px";
+        } else {
+          labelText.textContent = nextLabel;
+          labelWaveSvg.style.opacity = "0";
+          labelPill.style.paddingBottom = "6px";
+          labelPill.style.paddingTop = "6px";
+        }
+
+        labelIcon.style.display = nextIcon === "down" ? "inline-block" : "none";
+      };
+
+      const setLabelMode = (mode: CursorMode) => {
+        const modeChanged =
+          activeLabel !== mode.label ||
+          activeIcon !== mode.icon ||
+          activeVariant !== mode.variant;
+        if (!modeChanged) return;
+
+        const wasEmpty = !activeLabel;
+        activeLabel = mode.label;
+        activeIcon = mode.icon;
+        activeVariant = mode.variant;
+
+        if (mode.label) {
+          renderLabelContent(mode.label, mode.icon, mode.variant);
+          gsap.killTweensOf(labelPill);
+          if (wasEmpty) {
+            gsap.to(labelPill, {
+              scale: 1,
+              opacity: 1,
+              duration: 0.28,
+              ease: "back.out(2.0)",
+            });
+          } else {
+            // Subtle liquid pop when switching directly between SCROLL DOWN and OPEN
+            gsap.fromTo(
+              labelPill,
+              { scale: 0.88, opacity: 1 },
+              {
+                scale: 1,
+                opacity: 1,
+                duration: 0.26,
+                ease: "back.out(2.4)",
+              }
+            );
+          }
+          gsap.to(ball, {
+            opacity: 0,
+            duration: 0.16,
+            ease: "power2.out",
+            overwrite: "auto",
+          });
+        } else {
+          labelPill.style.borderRadius = "9999px";
+          labelIcon.style.transform = "";
+          gsap.killTweensOf(labelPill);
+          gsap.to(labelPill, {
+            scale: 0.4,
+            opacity: 0,
+            duration: 0.18,
+            ease: "power2.in",
+          });
+          gsap.to(ball, {
+            opacity: 1,
+            duration: 0.22,
+            ease: "power2.out",
+            overwrite: "auto",
+          });
+        }
+      };
+
       const updateSectionColor = (el: Element | null) => {
         if (el === lastHoveredEl) return;
         lastHoveredEl = el;
@@ -146,7 +323,12 @@ export default function CursorBall({
         if (nextColor !== activeColor) {
           activeColor = nextColor;
           root.style.setProperty("--active-cursor-color", nextColor);
+          root.style.setProperty(
+            "--active-cursor-text-color",
+            resolveLabelTextColor(nextColor)
+          );
         }
+        setLabelMode(resolveCursorMode(el));
       };
 
       const triggerRing = (x: number, y: number, strength = 1) => {
@@ -193,6 +375,17 @@ export default function CursorBall({
         if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
         if (!hasMoved) return;
 
+        if (activeLabel) {
+          // Snappy press feedback when clicking inside a labeled element (e.g. "OPEN")
+          gsap.fromTo(
+            labelPill,
+            { scale: 0.84 },
+            { scale: 1, duration: 0.32, ease: "back.out(2.2)", overwrite: "auto" }
+          );
+          triggerRing(floorPos.x, floorPos.y, 0.9);
+          return;
+        }
+
         // Launch ball upward with real gravity physics (juggles higher if mid-air)
         bounceVy = isAirborne
           ? Math.min(bounceVy - 280, JUGGLE_VY)
@@ -217,7 +410,7 @@ export default function CursorBall({
         updateSectionColor(elUnderPointer);
       };
 
-      // Single frame-rate independent ticker for physics, shadow, ball, and trail
+      // Single frame-rate independent ticker for physics, wave cursor, shadow, ball, and trail
       const tick = (_time: number, deltaTime: number) => {
         if (!hasMoved) return;
 
@@ -269,14 +462,54 @@ export default function CursorBall({
 
         ball.style.transform = `translate3d(${ballX}px, ${ballY}px, 0) translate(-50%, -50%) scale(${scaleX}, ${scaleY})`;
 
-        // Subtle floor shadow directly beneath the ball to ground the jump height
+        // Continuous fluid water-wave animation for wave-mode label cursors ("SCROLL DOWN ↓" and "OPEN")
+        let pillBobY = 0;
+        let pillTilt = 0;
+        if (activeLabel && activeVariant === "wave") {
+          wavePhase += dt * 4.8;
+
+          // Pill gently floats & rocks like resting on a ripple
+          pillBobY = Math.sin(wavePhase * 0.85) * 2.4;
+          pillTilt = Math.cos(wavePhase * 0.85) * 1.4;
+
+          // Subtle liquid border-radius curve breathing
+          const rA = 20 + Math.sin(wavePhase * 1.1) * 5;
+          const rB = 20 - Math.sin(wavePhase * 1.1) * 5;
+          const rC = 20 + Math.cos(wavePhase * 0.9) * 5;
+          const rD = 20 - Math.cos(wavePhase * 0.9) * 5;
+          labelPill.style.borderRadius = `${rA.toFixed(1)}px ${rB.toFixed(1)}px ${rC.toFixed(1)}px ${rD.toFixed(1)}px / ${rC.toFixed(1)}px ${rD.toFixed(1)}px ${rB.toFixed(1)}px ${rA.toFixed(1)}px`;
+
+          // Each character rides a continuous traveling sine wave curve
+          for (let i = 0; i < labelChars.length; i++) {
+            const p = wavePhase - i * 0.56;
+            const cy = Math.sin(p) * 2.2;
+            const crot = Math.cos(p) * 3.8;
+            labelChars[i].style.transform = `translate3d(0, ${cy.toFixed(2)}px, 0) rotate(${crot.toFixed(2)}deg)`;
+          }
+
+          // Down arrow rides the wave tip with extra downward bob cue
+          if (activeIcon === "down") {
+            const iconPhase = wavePhase - labelChars.length * 0.56;
+            const iy = Math.sin(iconPhase) * 3.2 + 0.8;
+            const irot = Math.cos(iconPhase) * 5;
+            labelIcon.style.transform = `translate3d(0, ${iy.toFixed(2)}px, 0) rotate(${irot.toFixed(2)}deg)`;
+          }
+
+          // Traveling liquid wave curve inside the bottom edge of the pill
+          labelWavePath.setAttribute("d", createWaveRibbonPath(wavePhase * 1.25));
+        }
+
+        labelPill.style.transform = `translate3d(${floorPos.x}px, ${(floorPos.y + pillBobY).toFixed(2)}px, 0) translate(-50%, -50%) rotate(${pillTilt.toFixed(2)}deg)`;
+
+        // Subtle floor shadow directly beneath the bouncing ball to ground the jump height
         const heightRatio = Math.min(Math.abs(bounceY) / 72, 1);
         const shadowScale = 1 - heightRatio * 0.52;
-        const shadowOpacity = isAirborne ? 0.3 * (1 - heightRatio * 0.68) : 0;
+        const shadowOpacity =
+          isAirborne && !activeLabel ? 0.3 * (1 - heightRatio * 0.68) : 0;
         shadow.style.transform = `translate3d(${floorPos.x}px, ${floorPos.y + size * 0.42}px, 0) translate(-50%, -50%) scale(${shadowScale}, ${shadowScale * 0.45})`;
         shadow.style.opacity = shadowOpacity.toFixed(3);
 
-        // Trail smoothly arcs behind the bouncing ball
+        // Trail smoothly arcs behind the bouncing ball (hides cleanly in label mode)
         const followFactor = 1 - Math.exp(-26 * dt);
         let prevX = ballX;
         let prevY = ballY;
@@ -290,7 +523,9 @@ export default function CursorBall({
           const progress = (i + 1) / dots.length;
           const speedScale = Math.min(dist / 3, 1);
           const dotScale = (1 - progress * 0.72) * (0.25 + speedScale * 0.75);
-          const dotOpacity = (1 - progress) * 0.58 * speedScale;
+          const dotOpacity = activeLabel
+            ? 0
+            : (1 - progress) * 0.58 * speedScale;
 
           const dot = dots[i];
           dot.style.transform = `translate3d(${pt.x}px, ${pt.y}px, 0) translate(-50%, -50%) scale(${dotScale})`;
@@ -358,6 +593,48 @@ export default function CursorBall({
         style={{ width: size, height: size, transformOrigin: "50% 100%" }}
         className="cursor-ball-color absolute top-0 left-0 rounded-full will-change-transform"
       />
+
+      {/* Contextual pill cursor ("SCROLL DOWN ↓" in projects, "OPEN" on cards) with fluid water wave */}
+      <span
+        ref={labelPillRef}
+        style={{ color: "var(--active-cursor-text-color)" }}
+        className="cursor-ball-color absolute top-0 left-0 inline-flex items-center justify-center gap-1.5 overflow-hidden rounded-full px-4 py-1.5 font-social text-[10px] leading-none uppercase tracking-[0.16em] whitespace-nowrap opacity-0 shadow-md will-change-transform"
+      >
+        <span ref={labelTextRef} className="relative z-10 inline-flex items-center" />
+        <svg
+          ref={labelIconRef}
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+          style={{ display: "none" }}
+          className="relative z-10 h-3.5 w-3.5 shrink-0 will-change-transform"
+        >
+          <path
+            d="M8 2.5v10m0 0l-3.75-3.75M8 12.5l3.75-3.75"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <svg
+          ref={labelWaveSvgRef}
+          viewBox="0 0 120 18"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          style={{ opacity: 0 }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-2.5 w-full transition-opacity duration-200"
+        >
+          <path
+            ref={labelWavePathRef}
+            d="M 0 10 Q 30 7 60 10 T 120 10"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
+      </span>
     </div>
   );
 }

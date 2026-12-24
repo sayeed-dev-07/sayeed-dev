@@ -38,7 +38,7 @@ interface Particle {
 }
 
 const NAV_LINKS = [
-  { label: "Work", href: "#spring" },
+  { label: "Work", href: "#work" },
   { label: "About", href: "#cinnabar" },
   { label: "Contact", href: "#ink" },
 ];
