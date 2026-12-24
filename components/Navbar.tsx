@@ -38,9 +38,11 @@ interface Particle {
 }
 
 const NAV_LINKS = [
+  { label: "Home", href: "#spring" },
+  { label: "Quote", href: "#quote" },
   { label: "Work", href: "#work" },
-  { label: "About", href: "#cinnabar" },
-  { label: "Contact", href: "#ink" },
+  { label: "Skills", href: "#skills" },
+  { label: "Contact", href: "#contact" },
 ];
 
 function createSprites(): HTMLCanvasElement[] {

@@ -295,12 +295,13 @@ export default function ProjectsSection() {
             outerRows.forEach((rowEl, idx) => {
               const meta = allRepeatedMeta[idx];
               gsap.set(rowEl, {
+                x: 0,
                 xPercent: meta?.startX ?? 0,
                 opacity: 0,
                 force3D: true,
               });
             });
-            gsap.set(marqueeTracks, { xPercent: 0 });
+            gsap.set(marqueeTracks, { x: 0, xPercent: 0 });
             gsap.set(centerStatement, {
               scale: 0.92,
               y: 28,
@@ -328,10 +329,17 @@ export default function ProjectsSection() {
 
             // Outside repeated rows sweep inward from left/right edges into the center
             outerRows.forEach((rowEl, idx) => {
+              const meta = allRepeatedMeta[idx];
               const distFromCenter = Math.abs(idx - 2.5);
-              wallTl.to(
+              wallTl.fromTo(
                 rowEl,
                 {
+                  x: 0,
+                  xPercent: meta?.startX ?? 0,
+                  opacity: 0,
+                },
+                {
+                  x: 0,
                   xPercent: 0,
                   opacity: 1,
                   duration: 0.62,
@@ -343,8 +351,13 @@ export default function ProjectsSection() {
             });
 
             // Centerpiece manifesto rises and settles sharp in the middle
-            wallTl.to(
+            wallTl.fromTo(
               centerStatement,
+              {
+                scale: 0.92,
+                y: 28,
+                opacity: 0,
+              },
               {
                 scale: 1,
                 y: 0,
@@ -435,18 +448,23 @@ export default function ProjectsSection() {
             }
 
             // 2) After landing on the poster, dim it softly into background texture as cards glide up over it
-            gsap.to(wallFade, {
-              opacity: 0.17,
-              scale: 1.03,
-              ease: "power2.out",
-              scrollTrigger: {
-                trigger: section,
-                start: "top top",
-                end: () => `+=${Math.round(window.innerHeight * 0.72)}`,
-                scrub: 0.8,
-                invalidateOnRefresh: true,
-              },
-            });
+            gsap.fromTo(
+              wallFade,
+              { opacity: 1, scale: 1 },
+              {
+                opacity: 0.17,
+                scale: 1.03,
+                ease: "power2.out",
+                immediateRender: false,
+                scrollTrigger: {
+                  trigger: section,
+                  start: "top top",
+                  end: () => `+=${Math.round(window.innerHeight * 0.72)}`,
+                  scrub: 0.8,
+                  invalidateOnRefresh: true,
+                },
+              }
+            );
 
             // 3) Only AFTER all project cards have completely scrolled out of view, exit in exact reverse
             const cardsEnd = cardsEndRef.current;
@@ -587,8 +605,9 @@ export default function ProjectsSection() {
               const distFromEdge = 2.5 - Math.abs(idx - 2.5);
               wallExitTl.fromTo(
                 rowEl,
-                { xPercent: 0, opacity: 1 },
+                { x: 0, xPercent: 0, opacity: 1 },
                 {
+                  x: 0,
                   xPercent: meta?.startX ?? 0,
                   opacity: 0,
                   duration: 0.46,
@@ -605,12 +624,13 @@ export default function ProjectsSection() {
             outerRows.forEach((rowEl, idx) => {
               const meta = allRepeatedMeta[idx];
               gsap.set(rowEl, {
+                x: 0,
                 xPercent: meta?.startX ?? 0,
                 opacity: 0,
                 force3D: true,
               });
             });
-            gsap.set(marqueeTracks, { xPercent: 0 });
+            gsap.set(marqueeTracks, { x: 0, xPercent: 0 });
             gsap.set(centerStatement, {
               scale: 0.94,
               y: 26,
@@ -712,10 +732,17 @@ export default function ProjectsSection() {
             });
 
             outerRows.forEach((rowEl, idx) => {
+              const meta = allRepeatedMeta[idx];
               const distFromCenter = Math.abs(idx - 2.5);
-              wallTl.to(
+              wallTl.fromTo(
                 rowEl,
                 {
+                  x: 0,
+                  xPercent: meta?.startX ?? 0,
+                  opacity: 0,
+                },
+                {
+                  x: 0,
                   xPercent: 0,
                   opacity: 1,
                   duration: 0.68,
@@ -726,8 +753,13 @@ export default function ProjectsSection() {
               );
             });
 
-            wallTl.to(
+            wallTl.fromTo(
               centerStatement,
+              {
+                scale: 0.94,
+                y: 26,
+                opacity: 0,
+              },
               {
                 scale: 1,
                 y: 0,
@@ -740,8 +772,9 @@ export default function ProjectsSection() {
             );
 
             if (scrollHintRef.current) {
-              wallTl.to(
+              wallTl.fromTo(
                 scrollHintRef.current,
+                { opacity: 1 },
                 {
                   opacity: 0,
                   duration: 0.25,
@@ -752,17 +785,22 @@ export default function ProjectsSection() {
             }
 
             // 2) Dim opacity-only behind incoming cards (no full-screen scale rasterization on mobile)
-            gsap.to(wallFade, {
-              opacity: 0.17,
-              ease: "none",
-              scrollTrigger: {
-                trigger: section,
-                start: "top top",
-                end: () => `+=${Math.round(wallPin.offsetHeight * 0.52)}`,
-                scrub: 0.35,
-                invalidateOnRefresh: true,
-              },
-            });
+            gsap.fromTo(
+              wallFade,
+              { opacity: 1 },
+              {
+                opacity: 0.17,
+                ease: "none",
+                immediateRender: false,
+                scrollTrigger: {
+                  trigger: section,
+                  start: "top top",
+                  end: () => `+=${Math.round(wallPin.offsetHeight * 0.52)}`,
+                  scrub: 0.35,
+                  invalidateOnRefresh: true,
+                },
+              }
+            );
 
             // 3) Reverse exit after the last project card clears the top edge
             const cardsEnd = cardsEndRef.current;
@@ -816,8 +854,9 @@ export default function ProjectsSection() {
               const distFromEdge = 2.5 - Math.abs(idx - 2.5);
               wallExitTl.fromTo(
                 rowEl,
-                { xPercent: 0, opacity: 1 },
+                { x: 0, xPercent: 0, opacity: 1 },
                 {
+                  x: 0,
                   xPercent: meta?.startX ?? 0,
                   opacity: 0,
                   duration: 0.48,

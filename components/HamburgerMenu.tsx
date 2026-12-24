@@ -12,6 +12,7 @@ import {
   playMenuOpen,
   playUiSound,
 } from "@/lib/ui-sounds";
+import { smoothScrollWithSound } from "@/lib/scroll-to";
 
 gsap.registerPlugin(MorphSVGPlugin, ScrollSmoother);
 
@@ -1522,12 +1523,7 @@ export default function HamburgerMenu({
 
     const navigate = () => {
       if (!isHash) return;
-      const smoother = ScrollSmoother.get();
-      if (smoother) {
-        smoother.scrollTo(href, true);
-      } else {
-        document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
-      }
+      smoothScrollWithSound(href);
     };
 
     // Fly / drop the cloud with physics to the clicked link first, then close & scroll
@@ -1606,7 +1602,7 @@ export default function HamburgerMenu({
           visibility: "hidden",
           clipPath: "circle(0px at calc(100% - 48px) 36px)",
         }}
-        className={`fixed inset-0 z-30 flex flex-col justify-between overflow-hidden bg-ink px-6 pt-28 pb-10 text-spring will-change-[clip-path] md:px-12 md:pt-32 md:pb-12 ${
+        className={`fixed inset-0 z-30 flex flex-col justify-between overflow-hidden bg-ink px-6 pt-20 pb-6 text-spring will-change-[clip-path] md:px-12 md:pt-24 md:pb-8 ${
           isOpen ? "pointer-events-auto" : "pointer-events-none"
         }`}
       >
@@ -1623,7 +1619,7 @@ export default function HamburgerMenu({
         </svg>
 
         <nav aria-label="Full screen" className="relative z-10 my-auto">
-          <ul ref={listRef} className="relative flex flex-col gap-3 md:gap-4">
+          <ul ref={listRef} className="relative flex flex-col gap-1.5 sm:gap-2.5 md:gap-3">
             {/* Single traveling cloud icon parked before the active navlink */}
             <div
               ref={activeCloudRef}
@@ -1685,7 +1681,7 @@ export default function HamburgerMenu({
                     {/* Dual-layer per-character masked text for alternating skip-one hover swap */}
                     <span
                       aria-hidden="true"
-                      className="relative inline-block overflow-hidden font-impact text-[clamp(3.75rem,13vw,9.5rem)] leading-[1.08] uppercase tracking-tight"
+                      className="relative inline-block overflow-hidden font-impact text-[clamp(2.35rem,min(10.5vw,10.5dvh),7.2rem)] leading-[1.02] uppercase tracking-tight"
                     >
                       <span className="inline-flex text-spring">
                         {Array.from(item.label).map((ch, charIdx) => (
