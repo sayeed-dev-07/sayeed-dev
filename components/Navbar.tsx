@@ -45,6 +45,13 @@ const NAV_LINKS = [
   { label: "Contact", href: "#contact" },
 ];
 
+const SOCIAL_LINKS = [
+  { label: "GitHub", href: "https://github.com/your-username" },
+  { label: "Facebook", href: "https://facebook.com/your-username" },
+  { label: "Twitter", href: "https://x.com/your-username" },
+  { label: "Mail", href: "mailto:hello@example.com", external: false },
+];
+
 function createSprites(): HTMLCanvasElement[] {
   const path = new Path2D(BURST_SVG_PATH);
 
@@ -294,6 +301,7 @@ export default function Navbar() {
   return (
     <HamburgerMenu
       links={NAV_LINKS}
+      socialLinks={SOCIAL_LINKS}
       canvasSlot={
         <canvas
           ref={canvasRef}

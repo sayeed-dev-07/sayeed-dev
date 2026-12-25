@@ -552,17 +552,11 @@ export default function Preloader({ onComplete }: PreloaderProps) {
             <span className="block font-impact text-[clamp(4.25rem,16vw,10.5rem)] leading-[0.86] uppercase tracking-tight text-cinnabar transition-transform duration-300 ease-out group-hover:scale-[1.03]">
               Enter
             </span>
-            <span className="font-social text-[10px] uppercase tracking-[0.22em] text-ink/55 transition-colors duration-200 group-hover:text-cinnabar md:text-[11px]">
+            <span className="font-social text-[14px] text-wrap uppercase tracking-[0.22em] text-ink/55 transition-colors duration-200 group-hover:text-cinnabar md:text-[18px]">
               Click anywhere or press Enter
             </span>
           </div>
-
-          <span
-            aria-hidden="true"
-            className="font-social text-[10px] uppercase tracking-[0.22em] text-ink/35"
-          >
-            sayeed
-          </span>
+            <div></div>
         </button>
       )}
 

@@ -564,25 +564,25 @@ export default function SkillsSection() {
       id="skills"
       data-cursor-color="cinnabar"
       aria-labelledby="skills-heading"
-      className="relative w-full overflow-x-clip bg-spring pt-24 pb-0 text-ink sm:pt-32 lg:pt-40"
+      className="relative w-full overflow-x-clip bg-spring pt-16 pb-0 text-ink sm:pt-24 lg:pt-28"
     >
       {/* Centered Poster Header with Hand-Drawn SVG Line & Symbol Accents */}
       <div
         ref={headerRef}
-        className="mb-14 flex w-full flex-col items-center px-5 text-center sm:mb-20 sm:px-8 lg:mb-24 lg:px-12"
+        className="mb-10 flex w-full flex-col items-center px-5 text-center sm:mb-14 sm:px-8 lg:mb-16 lg:px-12"
       >
         <h2
           id="skills-heading"
-          className="font-impact text-[clamp(3.2rem,9.8vw,9.2rem)] uppercase leading-[0.88] tracking-[-0.02em] text-ink"
+          className="font-impact text-[clamp(2.65rem,8vw,7.5rem)] uppercase leading-[0.88] tracking-[-0.02em] text-ink"
         >
           {/* Line 1: WHAT I BUILD + hand-drawn crown rays, cobalt arrow & marigold underline */}
-          <span className="relative inline-block pb-2 sm:pb-3 lg:pb-4">
+          <span className="relative inline-block pb-1.5 sm:pb-2.5 lg:pb-3">
             {/* Hand-drawn marigold crown rays above Line 1 */}
             <svg
               viewBox="0 0 80 42"
               fill="none"
               aria-hidden="true"
-              className="pointer-events-none absolute -top-6 left-[38%] h-5 w-11 overflow-visible sm:-top-8 sm:h-7 sm:w-14 lg:-top-11 lg:h-9 lg:w-20"
+              className="pointer-events-none absolute -top-5 left-[38%] h-4 w-9 overflow-visible sm:-top-6 sm:h-6 sm:w-12 lg:-top-9 lg:h-8 lg:w-16"
             >
               <path
                 ref={(el) => {
@@ -617,7 +617,7 @@ export default function SkillsSection() {
               viewBox="0 0 96 66"
               fill="none"
               aria-hidden="true"
-              className="pointer-events-none absolute -top-5 -left-14 hidden h-10 w-14 overflow-visible sm:block lg:-top-8 lg:-left-24 lg:h-16 lg:w-24"
+              className="pointer-events-none absolute -top-4 -left-12 hidden h-8 w-12 overflow-visible sm:block lg:-top-6 lg:-left-20 lg:h-13 lg:w-20"
             >
               <path
                 ref={(el) => {
@@ -647,7 +647,7 @@ export default function SkillsSection() {
               fill="none"
               preserveAspectRatio="none"
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-0 h-2.5 w-full overflow-visible sm:h-3.5 lg:h-5"
+              className="pointer-events-none absolute bottom-0 left-0 h-2 w-full overflow-visible sm:h-3 lg:h-4"
             >
               <path
                 ref={underlineRef}
@@ -660,8 +660,8 @@ export default function SkillsSection() {
           </span>
 
           {/* Line 2: & SHIP WITH + hand-drawn loop & sparkle burst */}
-          <span className="mt-4 block sm:mt-6 lg:mt-8">
-            <span className="relative inline-block px-3 text-cinnabar sm:px-6">
+          <span className="mt-3 block sm:mt-4 lg:mt-6">
+            <span className="relative inline-block px-2.5 text-cinnabar sm:px-5">
               &amp; Ship With
 
               {/* Hand-drawn organic oval loop circling "& Ship With" */}
@@ -697,7 +697,7 @@ export default function SkillsSection() {
                 viewBox="0 0 56 56"
                 fill="none"
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-4 -right-5 h-7 w-7 overflow-visible sm:-top-6 sm:-right-9 sm:h-10 sm:w-10 lg:-top-8 lg:-right-12 lg:h-12 lg:w-12"
+                className="pointer-events-none absolute -top-3 -right-4 h-6 w-6 overflow-visible sm:-top-5 sm:-right-7 sm:h-8 sm:w-8 lg:-top-6 lg:-right-10 lg:h-10 lg:w-10"
               >
                 <path
                   ref={(el) => {
@@ -773,20 +773,20 @@ export default function SkillsSection() {
             />
 
             {/* Clean Full-Width Row Layout: Category Title (left) + Skill Pills (right) */}
-            <div className="relative z-10 flex w-full flex-col gap-5 px-5 py-8 sm:gap-6 sm:px-8 sm:py-10 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:px-12 lg:py-12 xl:px-16">
+            <div className="relative z-10 flex w-full flex-col gap-3.5 px-5 py-6 sm:gap-4 sm:px-7 sm:py-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-10 lg:py-8 xl:px-14">
               <h3
                 ref={(el) => {
                   titleRefs.current[rowIdx] = el;
                 }}
                 style={{ color: PALETTE.ink }}
-                className="shrink-0 font-impact text-[clamp(2.2rem,4.6vw,4.75rem)] uppercase leading-[0.9] tracking-[-0.015em] will-change-transform"
+                className="shrink-0 font-impact text-[clamp(1.85rem,3.8vw,3.75rem)] uppercase leading-[0.9] tracking-[-0.015em] will-change-transform"
               >
                 {group.label}
               </h3>
 
               <ul
                 aria-label={`${group.label} technologies`}
-                className="flex flex-wrap gap-2.5 sm:gap-3 lg:justify-end"
+                className="flex flex-wrap gap-2 sm:gap-2.5 lg:justify-end"
               >
                 {group.items.map((item, tagIdx) => (
                   <li
@@ -808,7 +808,7 @@ export default function SkillsSection() {
                       borderColor: PALETTE.restBorder,
                       backgroundColor: PALETTE.clearBg,
                     }}
-                    className="rounded-full border px-4 py-2 font-social text-xs uppercase tracking-[0.06em] will-change-transform sm:px-5 sm:py-2.5 sm:text-[13px]"
+                    className="rounded-full border px-3.5 py-1.5 font-social text-[11px] uppercase tracking-[0.06em] will-change-transform sm:px-4 sm:py-2 sm:text-xs"
                   >
                     {item}
                   </li>

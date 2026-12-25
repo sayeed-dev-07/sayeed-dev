@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import {
+  FooterRevealSpacer,
+  FooterRevealText,
+} from "@/components/FooterReveal";
 import Hero from "@/components/Hero";
 import Navbar from "@/components/Navbar";
 import Preloader from "@/components/Preloader";
@@ -21,11 +25,13 @@ export default function HomeShell({ children }: HomeShellProps) {
     <>
       <Preloader onComplete={handlePreloaderComplete} />
       <Navbar />
+      <FooterRevealText />
       <SmoothScroll>
-        <main className="flex flex-col">
+        <main className="relative z-10 flex flex-col bg-spring">
           <Hero startAnimation={preloaderDone} />
           {children}
         </main>
+        <FooterRevealSpacer />
       </SmoothScroll>
     </>
   );

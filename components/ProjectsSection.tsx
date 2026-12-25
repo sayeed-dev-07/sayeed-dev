@@ -310,19 +310,13 @@ export default function ProjectsSection() {
             });
             gsap.set(wallFade, { opacity: 1, scale: 1 });
 
-            // 1) Scrubbed reveal with snap: true — text enters as you scroll and snaps cleanly to finished poster
+            // 1) Longer scrubbed reveal so the background poster & SVG sketches unfold smoothly
             const wallTl = gsap.timeline({
               scrollTrigger: {
                 trigger: section,
-                start: "top 60%",
-                end: "top top",
-                scrub: 0.75,
-                snap: {
-                  snapTo: [0, 1],
-                  duration: { min: 0.25, max: 0.55 },
-                  delay: 0.08,
-                  ease: "power2.inOut",
-                },
+                start: "top 95%",
+                end: () => `+=${Math.round(window.innerHeight * 1.45)}`,
+                scrub: 0.9,
                 invalidateOnRefresh: true,
               },
             });
@@ -447,7 +441,7 @@ export default function ProjectsSection() {
               );
             }
 
-            // 2) After landing on the poster, dim it softly into background texture as cards glide up over it
+            // 2) After the reveal finishes, dim it softly into background texture as cards glide up over it
             gsap.fromTo(
               wallFade,
               { opacity: 1, scale: 1 },
@@ -458,9 +452,9 @@ export default function ProjectsSection() {
                 immediateRender: false,
                 scrollTrigger: {
                   trigger: section,
-                  start: "top top",
-                  end: () => `+=${Math.round(window.innerHeight * 0.72)}`,
-                  scrub: 0.8,
+                  start: () => `top+=${Math.round(window.innerHeight * 0.5)} top`,
+                  end: () => `+=${Math.round(window.innerHeight * 0.9)}`,
+                  scrub: 0.9,
                   invalidateOnRefresh: true,
                 },
               }
@@ -713,16 +707,16 @@ export default function ProjectsSection() {
               }
             };
 
-            // 1) Enter: GPU-only xPercent/y/opacity scrub (no snap so touch flicks stay natural)
+            // 1) Enter: longer GPU-only xPercent/y/opacity scrub (no snap so touch flicks stay natural)
             const wallTl = gsap.timeline({
               scrollTrigger: {
                 trigger: section,
-                start: "top 68%",
-                end: "top top",
-                scrub: 0.35,
+                start: "top 92%",
+                end: () => `+=${Math.round(wallPin.offsetHeight * 1.25)}`,
+                scrub: 0.45,
                 invalidateOnRefresh: true,
                 onUpdate: (self) => {
-                  const shouldShowSvgs = self.progress >= 0.45;
+                  const shouldShowSvgs = self.progress >= 0.42;
                   if (shouldShowSvgs !== posterEntered) {
                     posterEntered = shouldShowSvgs;
                     syncSvgState();
@@ -794,9 +788,9 @@ export default function ProjectsSection() {
                 immediateRender: false,
                 scrollTrigger: {
                   trigger: section,
-                  start: "top top",
-                  end: () => `+=${Math.round(wallPin.offsetHeight * 0.52)}`,
-                  scrub: 0.35,
+                  start: () => `top+=${Math.round(wallPin.offsetHeight * 0.35)} top`,
+                  end: () => `+=${Math.round(wallPin.offsetHeight * 0.65)}`,
+                  scrub: 0.45,
                   invalidateOnRefresh: true,
                 },
               }

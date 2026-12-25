@@ -105,11 +105,11 @@ body {
   animation: caret-blink 0.48s steps(1) infinite;
 }
 
-/* Projects section pinned wall: CSS sticky (svh) on touch/compact, GSAP pin on desktop fine-pointer */
+/* Projects section pinned wall: CSS sticky (dvh) on touch/compact so it fills full height when browser bars hide, GSAP pin on desktop fine-pointer */
 .projects-wall-pin {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: 100dvh;
 }
 
 .projects-wall-fade {
@@ -117,7 +117,7 @@ body {
 }
 
 .projects-cards-wrap {
-  margin-top: 22svh;
+  margin-top: 52svh;
 }
 
 .projects-wall-runway {
@@ -126,7 +126,7 @@ body {
 
 @media (min-width: 640px) {
   .projects-cards-wrap {
-    margin-top: 26svh;
+    margin-top: 58svh;
   }
 }
 
@@ -141,7 +141,7 @@ body {
   }
 
   .projects-cards-wrap {
-    margin-top: 38dvh;
+    margin-top: 88dvh;
   }
 
   .projects-wall-runway {
@@ -164,5 +164,39 @@ body {
 
   .projects-wall-runway {
     display: none;
+  }
+}
+
+/* Quotes last section: CSS sticky runway on touch/compact with dvh stage so it expands when browser bars hide */
+.quotes-last-runway {
+  height: 360svh;
+}
+
+.quotes-last-stage {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .quotes-last-runway {
+    height: auto;
+  }
+
+  .quotes-last-stage {
+    position: relative;
+    height: 100dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quotes-last-runway {
+    height: auto;
+  }
+
+  .quotes-last-stage {
+    position: relative;
+    height: auto;
+    min-height: 70svh;
   }
 }

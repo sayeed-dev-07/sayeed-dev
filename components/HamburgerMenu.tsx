@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
+import { CustomEase } from "gsap/CustomEase";
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
 import {
@@ -14,15 +15,22 @@ import {
 } from "@/lib/ui-sounds";
 import { smoothScrollWithSound } from "@/lib/scroll-to";
 
-gsap.registerPlugin(MorphSVGPlugin, ScrollSmoother);
+gsap.registerPlugin(CustomEase, MorphSVGPlugin, ScrollSmoother);
 
 export interface NavLinkItem {
   label: string;
   href: string;
 }
 
+export interface MenuSocialItem {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+
 interface HamburgerMenuProps {
   links: NavLinkItem[];
+  socialLinks?: MenuSocialItem[];
   logoSlot?: React.ReactNode;
   canvasSlot?: React.ReactNode;
 }
@@ -60,6 +68,10 @@ const DROP_RESTITUTION = 0.46;
 const HOP_GRAVITY = 2500;
 const HOP_LAUNCH_VY = -520;
 const MIN_BOUNCE_VY = 115;
+const NAV_ROLL_EASE = "nav-char-roll";
+const NAV_ROLL_DURATION = 0.7;
+const NAV_ROLL_STAGGER = 0.022;
+
 
 function getButtonOrigin(el: HTMLElement | null) {
   const vw = window.innerWidth;
@@ -136,6 +148,7 @@ function createAlternatingDelays(
 
 export default function HamburgerMenu({
   links,
+  socialLinks = [],
   logoSlot,
   canvasSlot,
 }: HamburgerMenuProps) {
@@ -186,7 +199,7 @@ export default function HamburgerMenu({
   const cloudSoundCancelRef = useRef<(() => void) | null>(null);
   const menuSoundCancelRef = useRef<(() => void) | null>(null);
   const pendingCloseTimerRef = useRef<number | null>(null);
-  const closeMenuRef = useRef<() => void>(() => {});
+  const closeMenuRef = useRef<() => void>(() => { });
 
   // Match media profile: rich clip-path pulse on desktop, lightweight fade on touch/mobile
   useEffect(() => {
@@ -311,9 +324,9 @@ export default function HamburgerMenu({
 
   const getSlotPosition = (idx: number) => {
     const row = rowRefs.current[idx];
-    if (!row) return { x: 22, y: 0 };
+    if (!row) return { x: 18, y: 0 };
     const isMd = window.innerWidth >= 768;
-    const x = isMd ? 22 : 16;
+    const x = isMd ? 18 : 12;
     const y = row.offsetTop + row.offsetHeight / 2;
     return { x, y };
   };
@@ -653,19 +666,14 @@ export default function HamburgerMenu({
       return;
     }
 
-    const delays = entering
-      ? createAlternatingDelays(topChars.length, 0.08, 0.024)
-      : createAlternatingDelays(topChars.length, 0.07, 0.02);
-    const duration = entering ? 0.42 : 0.38;
-    const ease = "power3.inOut";
+    // Keep your alternating skip-one wave, or use `topChars.map((_, i) => i * NAV_ROLL_STAGGER)` for sequential
+    const delays = createAlternatingDelays(topChars.length, 0.06, NAV_ROLL_STAGGER);
     const tl = gsap.timeline();
     linkHoverTlsRef.current[idx] = tl;
 
     const targetTop = entering ? -115 : 0;
     const targetBot = entering ? 0 : 115;
 
-    // Tween from current positions so rapid hover in/out never snaps glyphs offscreen
-    // Matched per-char delay, duration, and ease preserve the 115% vertical gap
     topChars.forEach((topEl, i) => {
       const botEl = botChars[i];
       if (!botEl) return;
@@ -678,7 +686,7 @@ export default function HamburgerMenu({
         return;
       }
 
-      const charDuration = Math.max(0.08, duration * remaining);
+      const charDuration = Math.max(0.12, NAV_ROLL_DURATION * remaining);
       const charDelay = remaining < 0.999 ? delays[i] * remaining : delays[i];
 
       tl.to(
@@ -686,7 +694,8 @@ export default function HamburgerMenu({
         {
           yPercent: targetTop,
           duration: charDuration,
-          ease,
+          ease: NAV_ROLL_EASE,
+          force3D: true,
         },
         charDelay
       );
@@ -695,7 +704,8 @@ export default function HamburgerMenu({
         {
           yPercent: targetBot,
           duration: charDuration,
-          ease,
+          ease: NAV_ROLL_EASE,
+          force3D: true,
         },
         charDelay
       );
@@ -1602,9 +1612,8 @@ export default function HamburgerMenu({
           visibility: "hidden",
           clipPath: "circle(0px at calc(100% - 48px) 36px)",
         }}
-        className={`fixed inset-0 z-30 flex flex-col justify-between overflow-hidden bg-ink px-6 pt-20 pb-6 text-spring will-change-[clip-path] md:px-12 md:pt-24 md:pb-8 ${
-          isOpen ? "pointer-events-auto" : "pointer-events-none"
-        }`}
+        className={`fixed inset-0 z-30 flex flex-col justify-between overflow-hidden bg-ink px-6 pt-20 pb-6 text-spring will-change-[clip-path] md:px-12 md:pt-24 md:pb-8 ${isOpen ? "pointer-events-auto" : "pointer-events-none"
+          }`}
       >
         {/* Subtle decorative cloud watermark echoing the logo burst */}
         <svg
@@ -1618,116 +1627,138 @@ export default function HamburgerMenu({
           <path d={CLOUD_COMPOUND_PATH} />
         </svg>
 
-        <nav aria-label="Full screen" className="relative z-10 my-auto">
-          <ul ref={listRef} className="relative flex flex-col gap-1.5 sm:gap-2.5 md:gap-3">
-            {/* Single traveling cloud icon parked before the active navlink */}
-            <div
-              ref={activeCloudRef}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-0 z-10 h-8 w-8 text-cinnabar opacity-0 will-change-transform md:h-11 md:w-11"
-            >
-              <svg
-                ref={activeCloudSvgRef}
-                viewBox="0 0 100 100"
-                fill="currentColor"
-                fillRule="evenodd"
-                className="h-full w-full overflow-visible"
+        {/* Main menu nav stack (cloud watermark sits on the right side) */}
+        <nav aria-label="Full screen" className="relative z-10 my-auto w-full min-w-0">
+          <ul ref={listRef} className="relative flex flex-col gap-0 sm:gap-0.5">
+              {/* Single traveling cloud icon parked before the active navlink */}
+              <div
+                ref={activeCloudRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 z-10 h-6 w-6 text-cinnabar opacity-0 will-change-transform md:h-9 md:w-9"
               >
-                <path d={CLOUD_COMPOUND_PATH} />
-              </svg>
-            </div>
-
-            {links.map((item, idx) => (
-              <li
-                key={item.href}
-                ref={(el) => {
-                  rowRefs.current[idx] = el;
-                }}
-                className="relative overflow-hidden pl-10 md:pl-14"
-              >
-                <span
-                  ref={(el) => {
-                    linkInnerRefs.current[idx] = el;
-                  }}
-                  className="block"
+                <svg
+                  ref={activeCloudSvgRef}
+                  viewBox="0 0 100 100"
+                  fill="currentColor"
+                  fillRule="evenodd"
+                  className="h-full w-full overflow-visible"
                 >
-                  <Link
-                    href={item.href}
-                    aria-label={item.label}
-                    aria-current={activeIdx === idx ? "location" : undefined}
-                    data-cursor-color="cinnabar"
-                    data-custom-sound
-                    onPointerEnter={(e) => {
-                      if (e.pointerType === "touch") return;
-                      animateLinkHover(idx, true);
+                  <path d={CLOUD_COMPOUND_PATH} />
+                </svg>
+              </div>
+
+              {links.map((item, idx) => (
+                <li
+                  key={item.href}
+                  ref={(el) => {
+                    rowRefs.current[idx] = el;
+                  }}
+                  className="relative overflow-hidden pl-8 sm:pl-10 md:pl-12"
+                >
+                  <span
+                    ref={(el) => {
+                      linkInnerRefs.current[idx] = el;
                     }}
-                    onPointerLeave={(e) => {
-                      if (e.pointerType === "touch") return;
-                      animateLinkHover(idx, false);
-                    }}
-                    onFocus={(e) => {
-                      if (e.currentTarget.matches(":focus-visible")) {
-                        animateLinkHover(idx, true);
-                      }
-                    }}
-                    onBlur={(e) => {
-                      if (e.currentTarget.matches(":focus-visible")) {
-                        animateLinkHover(idx, false);
-                      }
-                    }}
-                    onClick={(e) => handleLinkClick(e, item.href, idx)}
-                    className="group inline-flex items-center"
+                    className="block"
                   >
-                    {/* Dual-layer per-character masked text for alternating skip-one hover swap */}
-                    <span
-                      aria-hidden="true"
-                      className="relative inline-block overflow-hidden font-impact text-[clamp(2.35rem,min(10.5vw,10.5dvh),7.2rem)] leading-[1.02] uppercase tracking-tight"
+                    <Link
+                      href={item.href}
+                      aria-label={item.label}
+                      aria-current={activeIdx === idx ? "location" : undefined}
+                      data-cursor-color="cinnabar"
+                      data-custom-sound
+                      onPointerEnter={(e) => {
+                        if (e.pointerType === "touch") return;
+                        animateLinkHover(idx, true);
+                      }}
+                      onPointerLeave={(e) => {
+                        if (e.pointerType === "touch") return;
+                        animateLinkHover(idx, false);
+                      }}
+                      onFocus={(e) => {
+                        if (e.currentTarget.matches(":focus-visible")) {
+                          animateLinkHover(idx, true);
+                        }
+                      }}
+                      onBlur={() => {
+                        animateLinkHover(idx, false);
+                      }}
+                      onClick={(e) => handleLinkClick(e, item.href, idx)}
+                      className="group inline-flex items-center text-spring transition-colors duration-[350ms] delay-0 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-cinnabar focus-visible:text-cinnabar motion-reduce:transition-none"
                     >
-                      <span className="inline-flex text-spring">
-                        {Array.from(item.label).map((ch, charIdx) => (
-                          <span
-                            key={`top-${charIdx}`}
-                            ref={(el) => {
-                              if (!topCharRefs.current[idx]) {
-                                topCharRefs.current[idx] = [];
-                              }
-                              topCharRefs.current[idx][charIdx] = el;
-                            }}
-                            className="inline-block will-change-transform"
-                          >
-                            {ch === " " ? "\u00A0" : ch}
-                          </span>
-                        ))}
+                      {/* Dual-layer per-character masked text inheriting the 350ms color transition */}
+                      <span
+                        aria-hidden="true"
+                        className="relative inline-block overflow-hidden font-impact text-[clamp(3.1rem,min(14.5vw,13.6dvh),10.2rem)] leading-[0.95] uppercase tracking-[-0.015em]"
+                      >
+                        <span className="inline-flex">
+                          {Array.from(item.label).map((ch, charIdx) => (
+                            <span
+                              key={`top-${charIdx}`}
+                              ref={(el) => {
+                                if (!topCharRefs.current[idx]) {
+                                  topCharRefs.current[idx] = [];
+                                }
+                                topCharRefs.current[idx][charIdx] = el;
+                              }}
+                              className="inline-block will-change-transform"
+                            >
+                              {ch === " " ? "\u00A0" : ch}
+                            </span>
+                          ))}
+                        </span>
+                        <span className="absolute inset-0 inline-flex">
+                          {Array.from(item.label).map((ch, charIdx) => (
+                            <span
+                              key={`bot-${charIdx}`}
+                              ref={(el) => {
+                                if (!botCharRefs.current[idx]) {
+                                  botCharRefs.current[idx] = [];
+                                }
+                                botCharRefs.current[idx][charIdx] = el;
+                              }}
+                              className="inline-block will-change-transform"
+                            >
+                              {ch === " " ? "\u00A0" : ch}
+                            </span>
+                          ))}
+                        </span>
                       </span>
-                      <span className="absolute inset-0 inline-flex text-cinnabar">
-                        {Array.from(item.label).map((ch, charIdx) => (
-                          <span
-                            key={`bot-${charIdx}`}
-                            ref={(el) => {
-                              if (!botCharRefs.current[idx]) {
-                                botCharRefs.current[idx] = [];
-                              }
-                              botCharRefs.current[idx][charIdx] = el;
-                            }}
-                            className="inline-block will-change-transform"
-                          >
-                            {ch === " " ? "\u00A0" : ch}
-                          </span>
-                        ))}
-                      </span>
-                    </span>
-                  </Link>
-                </span>
-              </li>
-            ))}
-          </ul>
+                    </Link>
+                  </span>
+                </li>
+              ))}
+            </ul>
         </nav>
 
         <div
           ref={metaRef}
-          className="relative z-10 flex items-center justify-end font-social text-xs uppercase tracking-widest text-spring/60"
+          className="relative z-10 flex flex-wrap items-center justify-between gap-4 pt-4 font-social text-xs uppercase tracking-[0.1em] sm:text-[13px]"
         >
-          <span>Press Esc to close</span>
+          {socialLinks.length > 0 ? (
+            <ul aria-label="Social links" className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:gap-x-7">
+              {socialLinks.map((social) => {
+                const isExternal = social.external !== false;
+                return (
+                  <li key={social.label}>
+                    <a
+                      href={social.href}
+                      target={isExternal ? "_blank" : undefined}
+                      rel={isExternal ? "noopener noreferrer" : undefined}
+                      data-cursor-color="cinnabar"
+                      className="text-spring transition-colors duration-200 hover:text-cinnabar focus-visible:text-cinnabar"
+                    >
+                      {social.label}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <span />
+          )}
+
+          <span className="tracking-widest text-spring/60">Press Esc to close</span>
         </div>
       </div>
 
@@ -1756,11 +1787,10 @@ export default function HamburgerMenu({
             aria-controls={overlayId}
             aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
             data-cursor-color="cinnabar"
-            className={`pointer-events-auto relative z-50 flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cinnabar md:h-12 md:w-12 ${
-              isOpen
-                ? "text-spring hover:text-cinnabar"
-                : "text-ink hover:text-cinnabar"
-            }`}
+            className={`pointer-events-auto relative z-50 flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cinnabar md:h-12 md:w-12 ${isOpen
+              ? "text-spring hover:text-cinnabar"
+              : "text-ink hover:text-cinnabar"
+              }`}
           >
             <svg
               ref={svgRef}
