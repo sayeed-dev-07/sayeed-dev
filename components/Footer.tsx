@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { ScrollSmoother } from "gsap/ScrollSmoother";
 import { smoothScrollWithSound } from "@/lib/scroll-to";
+import { playUiSound } from "@/lib/ui-sounds";
 
 const ROLL_DURATION = "700ms";
 const ROLL_STAGGER_MS = 22;
@@ -208,8 +211,39 @@ function SocialRollingLink({ item }: { item: SocialLink }) {
   );
 }
 
-function DirectoryRollingLink({ item }: { item: DirectoryLink }) {
+function DirectoryRollingLink({
+  item,
+  isSubPage = false,
+}: {
+  item: DirectoryLink;
+  isSubPage?: boolean;
+}) {
   const { active, handlers } = useRollingHover();
+
+  if (!item.external && isSubPage) {
+    return (
+      <li>
+        <Link
+          href={`/${item.href}`}
+          data-custom-sound
+          onClick={() => playUiSound("navClick")}
+          data-cursor-color="cinnabar"
+          {...handlers}
+          className="inline-flex items-baseline justify-end gap-2.5 font-social text-[clamp(0.82rem,1.12vw,1.08rem)] uppercase tracking-[0.07em]"
+        >
+          <RollingLayers
+            text={item.label}
+            active={active}
+            topClassName="text-ink"
+            bottomClassName="text-cinnabar"
+          />
+          <span aria-hidden="true" className="text-cinnabar">
+            {item.index}
+          </span>
+        </Link>
+      </li>
+    );
+  }
 
   return (
     <li>
@@ -241,14 +275,28 @@ function DirectoryRollingLink({ item }: { item: DirectoryLink }) {
   );
 }
 
-function BackToTopButton() {
+function BackToTopButton({ isSubPage = false }: { isSubPage?: boolean }) {
   const { active, handlers } = useRollingHover();
+
+  const handleClick = () => {
+    if (isSubPage) {
+      playUiSound("navClick");
+      const smoother = ScrollSmoother.get();
+      if (smoother) {
+        smoother.scrollTo(0, true);
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
+    }
+    smoothScrollWithSound("#spring");
+  };
 
   return (
     <button
       type="button"
       data-custom-sound
-      onClick={() => smoothScrollWithSound("#spring")}
+      onClick={handleClick}
       data-cursor-color="cinnabar"
       {...handlers}
       className="mb-8 inline-flex font-social text-[clamp(0.75rem,0.95vw,0.92rem)] uppercase tracking-[0.14em] sm:mb-10"
@@ -263,7 +311,7 @@ function BackToTopButton() {
   );
 }
 
-export default function Footer() {
+export default function Footer({ isSubPage = false }: { isSubPage?: boolean }) {
   return (
     <footer
       id="contact"
@@ -309,7 +357,7 @@ export default function Footer() {
 
         {/* Right Column: [ BACK TO TOP ] + 2-column numbered directory */}
         <div className="flex flex-col items-start lg:items-end">
-          <BackToTopButton />
+          <BackToTopButton isSubPage={isSubPage} />
 
           <div className="grid grid-cols-2 gap-x-8 gap-y-3.5 sm:gap-x-12 sm:gap-y-4 lg:gap-x-16">
             <ul
@@ -317,7 +365,11 @@ export default function Footer() {
               className="flex flex-col gap-3.5 sm:gap-4 lg:items-end"
             >
               {DIRECTORY_LEFT.map((item) => (
-                <DirectoryRollingLink key={item.href} item={item} />
+                <DirectoryRollingLink
+                  key={item.href}
+                  item={item}
+                  isSubPage={isSubPage}
+                />
               ))}
             </ul>
             <ul
@@ -325,7 +377,11 @@ export default function Footer() {
               className="flex flex-col gap-3.5 sm:gap-4 lg:items-end"
             >
               {DIRECTORY_RIGHT.map((item) => (
-                <DirectoryRollingLink key={item.href} item={item} />
+                <DirectoryRollingLink
+                  key={item.href}
+                  item={item}
+                  isSubPage={isSubPage}
+                />
               ))}
             </ul>
           </div>

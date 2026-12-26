@@ -1,10 +1,28 @@
 "use client";
 
-import { useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(useGSAP);
+
+const ROUTE_RESET_EVENT = "cursor-route-reset";
+
+function CursorRouteWatcher() {
+  const pathname = usePathname();
+  const isFirstRef = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRef.current) {
+      isFirstRef.current = false;
+      return;
+    }
+    window.dispatchEvent(new Event(ROUTE_RESET_EVENT));
+  }, [pathname]);
+
+  return null;
+}
 
 interface CursorBallProps {
   /** Diameter of the main cursor ball in px */
@@ -19,6 +37,8 @@ interface CursorMode {
   label: string;
   icon: "down" | "";
   variant: "wave" | "";
+  noBg: boolean;
+  textShadow: boolean;
 }
 
 const THEME_COLOR_NAMES = new Set([
@@ -50,6 +70,13 @@ const LIGHT_CURSOR_COLORS = new Set([
   "#f2a900",
 ]);
 
+const DARK_CURSOR_COLORS = new Set([
+  "var(--ink)",
+  "#1c1b1a",
+  "var(--cobalt)",
+  "#2b52d9",
+]);
+
 function normalizeColor(value: string): string {
   const trimmed = value.trim();
   if (THEME_COLOR_NAMES.has(trimmed)) {
@@ -59,18 +86,27 @@ function normalizeColor(value: string): string {
 }
 
 function resolveCursorMode(target: Element | null): CursorMode {
-  if (!target) return { label: "", icon: "", variant: "" };
+  if (!target) {
+    return { label: "", icon: "", variant: "", noBg: false, textShadow: false };
+  }
   const el = target.closest<HTMLElement>("[data-cursor-label]");
   const label = el?.dataset.cursorLabel?.trim() || "";
-  if (!label) return { label: "", icon: "", variant: "" };
+  if (!label) {
+    return { label: "", icon: "", variant: "", noBg: false, textShadow: false };
+  }
 
   const rawIcon = el?.dataset.cursorIcon?.trim().toLowerCase() || "";
   const rawVariant = el?.dataset.cursorVariant?.trim().toLowerCase() || "";
+  const bgEl = el?.closest<HTMLElement>("[data-cursor-bg]");
+  const noBg = bgEl?.dataset.cursorBg?.trim().toLowerCase() === "none";
+  const textShadow = el?.dataset.cursorTextShadow?.trim().toLowerCase() === "true";
 
   return {
     label,
     icon: rawIcon === "down" ? "down" : "",
     variant: rawVariant === "wave" ? "wave" : "",
+    noBg,
+    textShadow,
   };
 }
 
@@ -171,6 +207,8 @@ export default function CursorBall({
       let activeLabel = "";
       let activeIcon: "down" | "" = "";
       let activeVariant: "wave" | "" = "";
+      let activeNoBg = false;
+      let activeTextShadow = false;
       let labelChars: HTMLSpanElement[] = [];
       let wavePhase = 0;
       let lastHoveredEl: Element | null = null;
@@ -230,9 +268,46 @@ export default function CursorBall({
         root.style.opacity = next ? "1" : "0";
       };
 
-      const renderLabelContent = (nextLabel: string, nextIcon: "down" | "", nextVariant: "wave" | "") => {
+      const applyTextShadow = (enabled: boolean, color: string) => {
+        if (!enabled) {
+          labelPill.classList.remove(
+            "cursor-label-text-shadow",
+            "cursor-label-text-shadow-light"
+          );
+          labelWaveSvg.style.filter = "";
+          return;
+        }
+        const useLightHalo = DARK_CURSOR_COLORS.has(color.toLowerCase());
+        labelPill.classList.toggle("cursor-label-text-shadow-light", useLightHalo);
+        labelPill.classList.toggle("cursor-label-text-shadow", !useLightHalo);
+        labelWaveSvg.style.filter = useLightHalo
+          ? "drop-shadow(0 1px 2px rgba(243, 243, 233, 0.9))"
+          : "drop-shadow(0 1px 3px rgba(28, 27, 26, 0.6))";
+      };
+
+      const renderLabelContent = (
+        nextLabel: string,
+        nextIcon: "down" | "",
+        nextVariant: "wave" | "",
+        nextNoBg: boolean,
+        nextTextShadow: boolean
+      ) => {
         labelText.textContent = "";
         labelChars = [];
+
+        labelPill.classList.toggle("cursor-label-no-bg", nextNoBg);
+        applyTextShadow(nextTextShadow, activeColor);
+        labelPill.style.color = nextNoBg
+          ? "var(--active-cursor-color)"
+          : "var(--active-cursor-text-color)";
+        labelPill.style.paddingLeft = nextNoBg ? "0px" : "";
+        labelPill.style.paddingRight = nextNoBg ? "0px" : "";
+        labelPill.style.overflow = nextNoBg ? "visible" : "hidden";
+        labelPill.style.fontSize = nextTextShadow ? "15px" : nextNoBg ? "11px" : "";
+        labelPill.style.fontWeight = nextTextShadow ? "700" : "";
+        labelPill.style.webkitTextStroke = nextTextShadow
+          ? "0.35px currentColor"
+          : "";
 
         if (nextVariant === "wave") {
           for (const ch of Array.from(nextLabel)) {
@@ -243,7 +318,7 @@ export default function CursorBall({
             labelText.appendChild(span);
             labelChars.push(span);
           }
-          labelWaveSvg.style.opacity = "0.55";
+          labelWaveSvg.style.opacity = nextNoBg ? "0.7" : "0.55";
           labelPill.style.paddingBottom = "9px";
           labelPill.style.paddingTop = "6px";
         } else {
@@ -260,16 +335,26 @@ export default function CursorBall({
         const modeChanged =
           activeLabel !== mode.label ||
           activeIcon !== mode.icon ||
-          activeVariant !== mode.variant;
+          activeVariant !== mode.variant ||
+          activeNoBg !== mode.noBg ||
+          activeTextShadow !== mode.textShadow;
         if (!modeChanged) return;
 
         const wasEmpty = !activeLabel;
         activeLabel = mode.label;
         activeIcon = mode.icon;
         activeVariant = mode.variant;
+        activeNoBg = mode.noBg;
+        activeTextShadow = mode.textShadow;
 
         if (mode.label) {
-          renderLabelContent(mode.label, mode.icon, mode.variant);
+          renderLabelContent(
+            mode.label,
+            mode.icon,
+            mode.variant,
+            mode.noBg,
+            mode.textShadow
+          );
           gsap.killTweensOf(labelPill);
           if (wasEmpty) {
             gsap.to(labelPill, {
@@ -298,14 +383,27 @@ export default function CursorBall({
             overwrite: "auto",
           });
         } else {
-          labelPill.style.borderRadius = "9999px";
-          labelIcon.style.transform = "";
+          // Keep current no-bg / text-shadow styling intact while fading out so it never flashes as a rounded pill
           gsap.killTweensOf(labelPill);
           gsap.to(labelPill, {
             scale: 0.4,
             opacity: 0,
             duration: 0.18,
             ease: "power2.in",
+            onComplete: () => {
+              if (activeLabel) return;
+              labelPill.classList.remove("cursor-label-no-bg");
+              applyTextShadow(false, activeColor);
+              labelPill.style.color = "var(--active-cursor-text-color)";
+              labelPill.style.paddingLeft = "";
+              labelPill.style.paddingRight = "";
+              labelPill.style.overflow = "hidden";
+              labelPill.style.fontSize = "";
+              labelPill.style.fontWeight = "";
+              labelPill.style.webkitTextStroke = "";
+              labelPill.style.borderRadius = "9999px";
+              labelIcon.style.transform = "";
+            },
           });
           gsap.to(ball, {
             opacity: 1,
@@ -327,6 +425,9 @@ export default function CursorBall({
             "--active-cursor-text-color",
             resolveLabelTextColor(nextColor)
           );
+          if (activeTextShadow) {
+            applyTextShadow(true, nextColor);
+          }
         }
         setLabelMode(resolveCursorMode(el));
       };
@@ -406,8 +507,56 @@ export default function CursorBall({
 
       const handleScroll = () => {
         if (!hasMoved || !isVisible) return;
+        if (lastHoveredEl && !lastHoveredEl.isConnected) {
+          lastHoveredEl = null;
+        }
         const elUnderPointer = document.elementFromPoint(pointerX, pointerY);
         updateSectionColor(elUnderPointer);
+      };
+
+      const handleRouteReset = () => {
+        // Clear any detached element & in-flight label tween immediately so labels like "OPEN" never glitch across routes
+        lastHoveredEl = null;
+        activeLabel = "";
+        activeIcon = "";
+        activeVariant = "";
+        activeNoBg = false;
+        activeTextShadow = false;
+        labelChars = [];
+
+        gsap.killTweensOf(labelPill);
+        gsap.killTweensOf(ball);
+        labelPill.classList.remove(
+          "cursor-label-no-bg",
+          "cursor-label-text-shadow",
+          "cursor-label-text-shadow-light"
+        );
+        labelWaveSvg.style.opacity = "0";
+        labelWaveSvg.style.filter = "";
+        labelIcon.style.display = "none";
+        labelIcon.style.transform = "";
+        labelPill.style.color = "var(--active-cursor-text-color)";
+        labelPill.style.paddingLeft = "";
+        labelPill.style.paddingRight = "";
+        labelPill.style.paddingTop = "6px";
+        labelPill.style.paddingBottom = "6px";
+        labelPill.style.overflow = "hidden";
+        labelPill.style.fontSize = "";
+        labelPill.style.fontWeight = "";
+        labelPill.style.webkitTextStroke = "";
+        labelPill.style.borderRadius = "9999px";
+        gsap.set(labelPill, { scale: 0, opacity: 0 });
+        gsap.set(ball, { opacity: 1 });
+
+        if (!hasMoved || !isVisible) return;
+        // Re-sync cursor color & mode to whatever sits under the pointer on the newly mounted route
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (!isVisible) return;
+            const elUnderPointer = document.elementFromPoint(pointerX, pointerY);
+            updateSectionColor(elUnderPointer);
+          });
+        });
       };
 
       // Single frame-rate independent ticker for physics, wave cursor, shadow, ball, and trail
@@ -472,12 +621,14 @@ export default function CursorBall({
           pillBobY = Math.sin(wavePhase * 0.85) * 2.4;
           pillTilt = Math.cos(wavePhase * 0.85) * 1.4;
 
-          // Subtle liquid border-radius curve breathing
-          const rA = 20 + Math.sin(wavePhase * 1.1) * 5;
-          const rB = 20 - Math.sin(wavePhase * 1.1) * 5;
-          const rC = 20 + Math.cos(wavePhase * 0.9) * 5;
-          const rD = 20 - Math.cos(wavePhase * 0.9) * 5;
-          labelPill.style.borderRadius = `${rA.toFixed(1)}px ${rB.toFixed(1)}px ${rC.toFixed(1)}px ${rD.toFixed(1)}px / ${rC.toFixed(1)}px ${rD.toFixed(1)}px ${rB.toFixed(1)}px ${rA.toFixed(1)}px`;
+          // Subtle liquid border-radius curve breathing (only needed when pill has a background)
+          if (!activeNoBg) {
+            const rA = 20 + Math.sin(wavePhase * 1.1) * 5;
+            const rB = 20 - Math.sin(wavePhase * 1.1) * 5;
+            const rC = 20 + Math.cos(wavePhase * 0.9) * 5;
+            const rD = 20 - Math.cos(wavePhase * 0.9) * 5;
+            labelPill.style.borderRadius = `${rA.toFixed(1)}px ${rB.toFixed(1)}px ${rC.toFixed(1)}px ${rD.toFixed(1)}px / ${rC.toFixed(1)}px ${rD.toFixed(1)}px ${rB.toFixed(1)}px ${rA.toFixed(1)}px`;
+          }
 
           // Each character rides a continuous traveling sine wave curve
           for (let i = 0; i < labelChars.length; i++) {
@@ -541,6 +692,7 @@ export default function CursorBall({
       document.addEventListener("pointerleave", handlePointerLeave);
       window.addEventListener("scroll", handleScroll, { passive: true });
       window.addEventListener("cursor-scroll-update", handleScroll);
+      window.addEventListener(ROUTE_RESET_EVENT, handleRouteReset);
       gsap.ticker.add(tick);
 
       return () => {
@@ -549,6 +701,7 @@ export default function CursorBall({
         document.removeEventListener("pointerleave", handlePointerLeave);
         window.removeEventListener("scroll", handleScroll);
         window.removeEventListener("cursor-scroll-update", handleScroll);
+        window.removeEventListener(ROUTE_RESET_EVENT, handleRouteReset);
         gsap.ticker.remove(tick);
       };
     },
@@ -561,6 +714,9 @@ export default function CursorBall({
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-9999 overflow-hidden opacity-0 transition-opacity duration-200"
     >
+      <Suspense fallback={null}>
+        <CursorRouteWatcher />
+      </Suspense>
       {/* Ground shadow beneath the bouncing ball */}
       <span
         ref={shadowRef}

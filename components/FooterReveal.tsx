@@ -93,12 +93,12 @@ export function FooterRevealText() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-0 w-full select-none bg-spring pt-2 pb-1 sm:pt-3 sm:pb-2"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-0 w-full select-none bg-[#fafaf6] pt-2 pb-1 sm:pt-3 sm:pb-2"
     >
       <RevealWordmarkSvg
         textRef={textRef}
         viewBox={viewBox}
-        fillClass="fill-ink/[0.08]"
+        fillClass="fill-ink"
       />
     </div>
   );

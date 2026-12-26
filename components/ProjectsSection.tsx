@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import gsap from "gsap";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -94,11 +95,56 @@ const CARD_PRESENTATIONS: CardPresentation[] = [
   },
 ];
 
+interface DeckSlot {
+  /** Resting z-index layer inside the horizontal overlapping fan */
+  baseZ: number;
+  /** Resting tilt in degrees */
+  tilt: number;
+  /** Resting vertical stagger offset (px) */
+  offsetY: number;
+  /** Initial xPercent offset pulling the card toward the center stack before fanning on scroll */
+  spreadXFrom: number;
+  /** Extra tilt in degrees while bunched in the stack before fanning out */
+  fanRotFrom: number;
+}
+
+// Two 4-card overlapping fanned decks for bigger non-touch screens (mirrors the layered desk spread)
+const DECK_SLOTS: DeckSlot[] = [
+  // Row 1 (Projects 1–4)
+  { baseZ: 1, tilt: -3.2, offsetY: -18, spreadXFrom: 115, fanRotFrom: -5 },
+  { baseZ: 2, tilt: 1.2, offsetY: 36, spreadXFrom: 38, fanRotFrom: 3.5 },
+  { baseZ: 3, tilt: -2.2, offsetY: -10, spreadXFrom: -38, fanRotFrom: -4 },
+  { baseZ: 4, tilt: 3.0, offsetY: 28, spreadXFrom: -115, fanRotFrom: 5.5 },
+  // Row 2 (Projects 5–8)
+  { baseZ: 1, tilt: 2.6, offsetY: 20, spreadXFrom: 115, fanRotFrom: 5 },
+  { baseZ: 2, tilt: -2.8, offsetY: -18, spreadXFrom: 38, fanRotFrom: -4 },
+  { baseZ: 3, tilt: 1.6, offsetY: 30, spreadXFrom: -38, fanRotFrom: 3.5 },
+  { baseZ: 4, tilt: -2.4, offsetY: -8, spreadXFrom: -115, fanRotFrom: -5 },
+];
+
 const PROJECTS: ProjectCardItem[] = (projectsData as RawProject[]).map(
   (item, idx) => ({
     ...item,
     ...CARD_PRESENTATIONS[idx % CARD_PRESENTATIONS.length],
   })
+);
+
+const DECK_ROW_SIZE = 4;
+const DECK_ROWS = Array.from(
+  { length: Math.ceil(PROJECTS.length / DECK_ROW_SIZE) },
+  (_, rowIdx) =>
+    PROJECTS.slice(
+      rowIdx * DECK_ROW_SIZE,
+      rowIdx * DECK_ROW_SIZE + DECK_ROW_SIZE
+    ).map((project, colIdx) => {
+      const idx = rowIdx * DECK_ROW_SIZE + colIdx;
+      return {
+        project,
+        idx,
+        colIdx,
+        deckSlot: DECK_SLOTS[idx % DECK_SLOTS.length],
+      };
+    })
 );
 
 interface RepeatedRow {
@@ -187,6 +233,7 @@ export default function ProjectsSection() {
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const captionRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const parallaxRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const deckRowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const cardsEndRef = useRef<HTMLDivElement>(null);
 
   // Pinned typographic wall (outside text converges to middle + hand-drawn SVGs draw on) + smooth translate & opacity cards
@@ -264,21 +311,73 @@ export default function ProjectsSection() {
             return;
           }
 
-          // Start hand-made SVGs undrawn so they sketch themselves over the text
+          // Start hand-made SVGs undrawn so they sketch themselves over the text (one-shot, never scrubbed per pixel)
           gsap.set(allSvgStrokes, { drawSVG: "0% 0%" });
 
-          // Subtle living hand-drawn float/wiggle on the sparkle cluster
-          if (sparkleGroupRef.current) {
-            gsap.to(sparkleGroupRef.current, {
-              rotation: 12,
-              scale: 1.08,
-              transformOrigin: "50% 50%",
-              duration: 1.9,
-              ease: "sine.inOut",
-              yoyo: true,
-              repeat: -1,
-            });
-          }
+          const buildSvgDrawTimeline = () => {
+            const svgTl = gsap.timeline({ paused: true });
+            if (strikePaths.length) {
+              svgTl.to(
+                strikePaths,
+                {
+                  drawSVG: "0% 100%",
+                  duration: 0.32,
+                  stagger: 0.05,
+                  ease: "power2.out",
+                },
+                0
+              );
+            }
+            if (underlinePathRef.current) {
+              svgTl.to(
+                underlinePathRef.current,
+                {
+                  drawSVG: "0% 100%",
+                  duration: 0.26,
+                  ease: "power2.out",
+                },
+                0.12
+              );
+            }
+            if (arrowPaths.length) {
+              svgTl.to(
+                arrowPaths,
+                {
+                  drawSVG: "0% 100%",
+                  duration: 0.26,
+                  stagger: 0.04,
+                  ease: "power2.out",
+                },
+                0.18
+              );
+            }
+            if (loopPaths.length) {
+              svgTl.to(
+                loopPaths,
+                {
+                  drawSVG: "0% 100%",
+                  duration: 0.34,
+                  stagger: 0.05,
+                  ease: "power2.out",
+                },
+                0.24
+              );
+            }
+            const accentPaths = [...crownPaths, ...sparklePaths];
+            if (accentPaths.length) {
+              svgTl.to(
+                accentPaths,
+                {
+                  drawSVG: "0% 100%",
+                  duration: 0.24,
+                  stagger: 0.035,
+                  ease: "power2.out",
+                },
+                0.34
+              );
+            }
+            return svgTl;
+          };
 
           if (isDesktop) {
             // Pin the background typographic wall across the full Projects section on desktop
@@ -303,21 +402,40 @@ export default function ProjectsSection() {
             });
             gsap.set(marqueeTracks, { x: 0, xPercent: 0 });
             gsap.set(centerStatement, {
-              scale: 0.92,
               y: 28,
               opacity: 0,
               force3D: true,
             });
-            gsap.set(wallFade, { opacity: 1, scale: 1 });
+            gsap.set(wallFade, { opacity: 1 });
 
-            // 1) Longer scrubbed reveal so the background poster & SVG sketches unfold smoothly
+            // One-shot SVG sketch timeline (avoids expensive per-frame strokeDashoffset repaints on scroll)
+            const desktopSvgTl = buildSvgDrawTimeline();
+            let posterEntered = false;
+            let posterExiting = false;
+
+            const syncDesktopSvgs = () => {
+              if (posterEntered && !posterExiting) {
+                desktopSvgTl.play();
+              } else {
+                desktopSvgTl.reverse();
+              }
+            };
+
+            // 1) Lightweight GPU-only xPercent / y / opacity reveal
             const wallTl = gsap.timeline({
               scrollTrigger: {
                 trigger: section,
-                start: "top 95%",
-                end: () => `+=${Math.round(window.innerHeight * 1.45)}`,
-                scrub: 0.9,
+                start: "top 92%",
+                end: () => `+=${Math.round(window.innerHeight * 1.15)}`,
+                scrub: 0.4,
                 invalidateOnRefresh: true,
+                onUpdate: (self) => {
+                  const shouldShow = self.progress >= 0.42;
+                  if (shouldShow !== posterEntered) {
+                    posterEntered = shouldShow;
+                    syncDesktopSvgs();
+                  }
+                },
               },
             });
 
@@ -348,12 +466,10 @@ export default function ProjectsSection() {
             wallTl.fromTo(
               centerStatement,
               {
-                scale: 0.92,
                 y: 28,
                 opacity: 0,
               },
               {
-                scale: 1,
                 y: 0,
                 opacity: 1,
                 duration: 0.52,
@@ -363,104 +479,25 @@ export default function ProjectsSection() {
               0.08
             );
 
-            // Hand-made SVGs sketch over the text as the poster locks in
-            if (strikePaths.length) {
-              wallTl.to(
-                strikePaths,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.24,
-                  stagger: 0.05,
-                  ease: "power2.inOut",
-                },
-                0.32
-              );
-            }
-
-            if (underlinePathRef.current) {
-              wallTl.to(
-                underlinePathRef.current,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.2,
-                  ease: "power2.out",
-                },
-                0.42
-              );
-            }
-
-            if (arrowPaths.length) {
-              wallTl.to(
-                arrowPaths,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.22,
-                  stagger: 0.05,
-                  ease: "power2.inOut",
-                },
-                0.46
-              );
-            }
-
-            if (loopPaths.length) {
-              wallTl.to(
-                loopPaths,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.3,
-                  stagger: 0.05,
-                  ease: "power2.inOut",
-                },
-                0.52
-              );
-            }
-
-            if (crownPaths.length) {
-              wallTl.to(
-                crownPaths,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.2,
-                  stagger: 0.04,
-                  ease: "power2.out",
-                },
-                0.62
-              );
-            }
-
-            if (sparklePaths.length) {
-              wallTl.to(
-                sparklePaths,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.2,
-                  stagger: 0.03,
-                  ease: "power2.out",
-                },
-                0.66
-              );
-            }
-
-            // 2) After the reveal finishes, dim it softly into background texture as cards glide up over it
+            // 2) Dim opacity-only behind incoming cards (no giant full-viewport scale rasterization)
             gsap.fromTo(
               wallFade,
-              { opacity: 1, scale: 1 },
+              { opacity: 1 },
               {
-                opacity: 0.17,
-                scale: 1.03,
-                ease: "power2.out",
+                opacity: 0.16,
+                ease: "none",
                 immediateRender: false,
                 scrollTrigger: {
                   trigger: section,
-                  start: () => `top+=${Math.round(window.innerHeight * 0.5)} top`,
-                  end: () => `+=${Math.round(window.innerHeight * 0.9)}`,
-                  scrub: 0.9,
+                  start: () => `top+=${Math.round(window.innerHeight * 0.45)} top`,
+                  end: () => `+=${Math.round(window.innerHeight * 0.75)}`,
+                  scrub: 0.35,
                   invalidateOnRefresh: true,
                 },
               }
             );
 
-            // 3) Only AFTER all project cards have completely scrolled out of view, exit in exact reverse
+            // 3) Only AFTER all project cards clear the top edge, exit cleanly in reverse
             const cardsEnd = cardsEndRef.current;
             const wallExitTl = gsap.timeline({
               scrollTrigger: {
@@ -468,121 +505,36 @@ export default function ProjectsSection() {
                 start: cardsEnd ? "top top" : "bottom bottom",
                 endTrigger: section,
                 end: "bottom bottom",
-                scrub: 0.8,
+                scrub: 0.35,
                 invalidateOnRefresh: true,
+                onUpdate: (self) => {
+                  const shouldExit = self.progress >= 0.25;
+                  if (shouldExit !== posterExiting) {
+                    posterExiting = shouldExit;
+                    syncDesktopSvgs();
+                  }
+                },
               },
             });
 
             // Bring poster back crisp right as the last card clears the top edge
             wallExitTl.fromTo(
               wallFade,
-              { opacity: 0.17, scale: 1.03 },
+              { opacity: 0.16 },
               {
                 opacity: 1,
-                scale: 1,
                 duration: 0.22,
-                ease: "power2.out",
+                ease: "none",
                 immediateRender: false,
               },
               0
             );
 
-            // Reverse order of SVG draw-on: sparkle -> crown -> loop -> arrow -> underline -> strike
-            if (sparklePaths.length) {
-              wallExitTl.fromTo(
-                sparklePaths,
-                { drawSVG: "0% 100%" },
-                {
-                  drawSVG: "0% 0%",
-                  duration: 0.16,
-                  stagger: { each: 0.02, from: "end" },
-                  ease: "power2.in",
-                  immediateRender: false,
-                },
-                0.22
-              );
-            }
-
-            if (crownPaths.length) {
-              wallExitTl.fromTo(
-                crownPaths,
-                { drawSVG: "0% 100%" },
-                {
-                  drawSVG: "0% 0%",
-                  duration: 0.16,
-                  stagger: { each: 0.025, from: "end" },
-                  ease: "power2.in",
-                  immediateRender: false,
-                },
-                0.26
-              );
-            }
-
-            if (loopPaths.length) {
-              wallExitTl.fromTo(
-                loopPaths,
-                { drawSVG: "0% 100%" },
-                {
-                  drawSVG: "0% 0%",
-                  duration: 0.22,
-                  stagger: { each: 0.03, from: "end" },
-                  ease: "power2.inOut",
-                  immediateRender: false,
-                },
-                0.32
-              );
-            }
-
-            if (arrowPaths.length) {
-              wallExitTl.fromTo(
-                arrowPaths,
-                { drawSVG: "0% 100%" },
-                {
-                  drawSVG: "0% 0%",
-                  duration: 0.18,
-                  stagger: { each: 0.035, from: "end" },
-                  ease: "power2.inOut",
-                  immediateRender: false,
-                },
-                0.36
-              );
-            }
-
-            if (underlinePathRef.current) {
-              wallExitTl.fromTo(
-                underlinePathRef.current,
-                { drawSVG: "0% 100%" },
-                {
-                  drawSVG: "0% 0%",
-                  duration: 0.16,
-                  ease: "power2.in",
-                  immediateRender: false,
-                },
-                0.4
-              );
-            }
-
-            if (strikePaths.length) {
-              wallExitTl.fromTo(
-                strikePaths,
-                { drawSVG: "0% 100%" },
-                {
-                  drawSVG: "0% 0%",
-                  duration: 0.18,
-                  stagger: { each: 0.035, from: "end" },
-                  ease: "power2.inOut",
-                  immediateRender: false,
-                },
-                0.44
-              );
-            }
-
             // Centerpiece retreats back down the exact way it rose in
             wallExitTl.fromTo(
               centerStatement,
-              { scale: 1, y: 0, opacity: 1 },
+              { y: 0, opacity: 1 },
               {
-                scale: 0.92,
                 y: 28,
                 opacity: 0,
                 duration: 0.42,
@@ -590,7 +542,7 @@ export default function ProjectsSection() {
                 force3D: true,
                 immediateRender: false,
               },
-              0.46
+              0.44
             );
 
             // Outer repeated rows slide back out to the exact same left/right edges they came from
@@ -609,7 +561,7 @@ export default function ProjectsSection() {
                   force3D: true,
                   immediateRender: false,
                 },
-                0.46 + distFromEdge * 0.035
+                0.44 + distFromEdge * 0.035
               );
             });
           } else {
@@ -863,81 +815,108 @@ export default function ProjectsSection() {
             });
           }
 
-          // Smooth GPU translate + opacity reveal for project cards + dedicated reveal sound
-          PROJECTS.forEach((project, idx) => {
-            const card = cardRefs.current[idx];
-            const caption = captionRefs.current[idx];
-            if (!card) return;
+          if (isDesktop) {
+            // Desktop non-touch: cards start stacked in the center and fan out on scroll into 4-card overlapping decks
+            gsap.set(cards, { opacity: 1, y: 0, clearProps: "transform" });
+            gsap.set(captions, { opacity: 1, y: 0, clearProps: "transform" });
 
-            gsap.set(card, { opacity: 0, y: 48, force3D: true });
-            if (caption) {
-              gsap.set(caption, { opacity: 0, y: 12, force3D: true });
-            }
+            DECK_ROWS.forEach((rowItems, rowIdx) => {
+              const rowEl = deckRowRefs.current[rowIdx];
+              if (!rowEl) return;
 
-            const cardTl = gsap.timeline({
-              scrollTrigger: {
-                trigger: card,
-                start: "top 88%",
-                once: true,
-                invalidateOnRefresh: true,
-              },
-            });
+              const fanTl = gsap.timeline({
+                scrollTrigger: {
+                  trigger: rowEl,
+                  start: "top 92%",
+                  end: "center 48%",
+                  scrub: 0.35,
+                  invalidateOnRefresh: true,
+                },
+              });
 
-            if (isDesktop) {
-              cardTl.call(
+              fanTl.call(
                 () => {
-                  soundCancels.push(playProjectImageReveal(idx));
+                  soundCancels.push(playProjectImageReveal(rowIdx));
                 },
                 undefined,
-                0.02
+                0.08
               );
-            }
 
-            cardTl.to(
-              card,
-              {
-                opacity: 1,
-                y: 0,
-                duration: 0.9,
-                ease: "power3.out",
-                force3D: true,
-              },
-              0
-            );
+              rowItems.forEach(({ idx, colIdx, deckSlot }) => {
+                const motionEl = parallaxRefs.current[idx];
+                if (!motionEl) return;
 
-            if (caption) {
+                gsap.set(motionEl, {
+                  xPercent: deckSlot.spreadXFrom,
+                  y: deckSlot.offsetY + 56,
+                  rotation: deckSlot.fanRotFrom,
+                  opacity: 0.4,
+                  force3D: true,
+                });
+
+                fanTl.to(
+                  motionEl,
+                  {
+                    xPercent: 0,
+                    y: deckSlot.offsetY,
+                    rotation: 0,
+                    opacity: 1,
+                    duration: 0.78,
+                    ease: "power3.out",
+                    force3D: true,
+                  },
+                  colIdx * 0.055
+                );
+              });
+            });
+          } else {
+            // Touch / compact: keep smooth GPU translate + opacity reveal for stacked vertical cards
+            PROJECTS.forEach((_, idx) => {
+              const card = cardRefs.current[idx];
+              const caption = captionRefs.current[idx];
+              if (!card) return;
+
+              gsap.set(card, { opacity: 0, y: 48, force3D: true });
+              if (caption) {
+                gsap.set(caption, { opacity: 0, y: 12, force3D: true });
+              }
+
+              const cardTl = gsap.timeline({
+                scrollTrigger: {
+                  trigger: card,
+                  start: "top 88%",
+                  once: true,
+                  invalidateOnRefresh: true,
+                },
+              });
+
               cardTl.to(
-                caption,
+                card,
                 {
                   opacity: 1,
                   y: 0,
-                  duration: 0.56,
+                  duration: 0.9,
                   ease: "power3.out",
                   force3D: true,
                 },
-                0.35
+                0
               );
-            }
 
-            const parallaxEl = parallaxRefs.current[idx];
-            if (isDesktop && parallaxEl) {
-              gsap.fromTo(
-                parallaxEl,
-                { y: -project.parallaxY * 0.5 },
-                {
-                  y: project.parallaxY * 0.5,
-                  ease: "none",
-                  scrollTrigger: {
-                    trigger: card,
-                    start: "top bottom",
-                    end: "bottom top",
-                    scrub: 1.05,
-                    invalidateOnRefresh: true,
+              if (caption) {
+                cardTl.to(
+                  caption,
+                  {
+                    opacity: 1,
+                    y: 0,
+                    duration: 0.56,
+                    ease: "power3.out",
+                    force3D: true,
                   },
-                }
-              );
-            }
-          });
+                  0.35
+                );
+              }
+            });
+          }
         }
       );
 
@@ -962,6 +941,7 @@ export default function ProjectsSection() {
       data-cursor-label="SCROLL DOWN"
       data-cursor-icon="down"
       data-cursor-variant="wave"
+      data-cursor-bg="none"
       aria-label="Selected projects"
       className="relative w-full overflow-x-clip bg-spring text-ink"
     >
@@ -984,19 +964,16 @@ export default function ProjectsSection() {
                   outerRowRefs.current[idx] = el;
                 }}
                 style={{ opacity: 0 }}
-                className="w-full overflow-hidden will-change-[transform,opacity]"
+                className="w-full overflow-hidden"
               >
                 <div
                   ref={(el) => {
                     marqueeTrackRefs.current[idx] = el;
                   }}
                   style={{ fontSize: "clamp(1.75rem, min(8.2dvh, 6.2vw), 7rem)" }}
-                  className={`flex w-max whitespace-nowrap will-change-transform ${row.toneClass}`}
+                  className={`flex w-max whitespace-nowrap ${row.toneClass}`}
                 >
                   <span className="shrink-0 pr-[0.3em]">
-                    {row.text.trimEnd()}
-                  </span>
-                  <span aria-hidden="true" className="shrink-0 pr-[0.3em]">
                     {row.text.trimEnd()}
                   </span>
                 </div>
@@ -1008,7 +985,7 @@ export default function ProjectsSection() {
           <div
             ref={centerStatementRef}
             style={{ opacity: 0 }}
-            className="relative z-10 flex w-full max-w-[1420px] flex-col items-center justify-center px-5 py-4 text-center will-change-transform sm:px-8 lg:px-6 lg:py-1"
+            className="relative z-10 flex w-full max-w-[1420px] flex-col items-center justify-center px-5 py-4 text-center sm:px-8 lg:px-6 lg:py-1"
           >
             {/* Line 1: I DON'T CREATE WEBSITES (with hand-drawn strike-through over WEBSITES) */}
             <div
@@ -1229,7 +1206,7 @@ export default function ProjectsSection() {
                     outerRowRefs.current[rowIndex] = el;
                   }}
                   style={{ opacity: 0 }}
-                  className="w-full overflow-hidden will-change-[transform,opacity]"
+                  className="w-full overflow-hidden"
                 >
                   <div
                     ref={(el) => {
@@ -1238,12 +1215,9 @@ export default function ProjectsSection() {
                     style={{
                       fontSize: "clamp(1.75rem, min(8.2dvh, 6.2vw), 7rem)",
                     }}
-                    className={`flex w-max whitespace-nowrap will-change-transform ${row.toneClass}`}
+                    className={`flex w-max whitespace-nowrap ${row.toneClass}`}
                   >
                     <span className="shrink-0 pr-[0.3em]">
-                      {row.text.trimEnd()}
-                    </span>
-                    <span aria-hidden="true" className="shrink-0 pr-[0.3em]">
                       {row.text.trimEnd()}
                     </span>
                   </div>
@@ -1262,87 +1236,110 @@ export default function ProjectsSection() {
         </span>
       </div>
 
-      {/* Responsive staggered project cards sourced from public/data/projectData.ts */}
-      <div className="projects-cards-wrap relative z-10 mx-auto w-full max-w-[1440px] px-4 pt-4 pb-0 sm:px-8 sm:pt-6 lg:px-14 lg:pt-0">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:items-start sm:gap-x-6 sm:gap-y-10 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-12">
-          {PROJECTS.map((project, idx) => (
+      {/* Responsive project cards: vertical grid on touch/compact, overlapping fanned decks on bigger non-touch screens */}
+      <div className="projects-cards-wrap relative z-10 mx-auto w-full max-w-[1600px] px-4 pt-4 pb-0 sm:px-8 sm:pt-6 lg:px-10 lg:pt-0 xl:px-12">
+        <div className="projects-deck-wrap grid grid-cols-1 gap-10 sm:grid-cols-2 sm:items-start sm:gap-x-6 sm:gap-y-10">
+          {DECK_ROWS.map((rowItems, rowIdx) => (
             <div
-              key={project.id}
+              key={rowIdx}
               ref={(el) => {
-                parallaxRefs.current[idx] = el;
+                deckRowRefs.current[rowIdx] = el;
               }}
-              className={`will-change-transform ${project.placementClass}`}
+              role="list"
+              aria-label={`Project showcase row ${rowIdx + 1}`}
+              className="projects-deck-row"
             >
-              <article
-                ref={(el) => {
-                  cardRefs.current[idx] = el;
-                }}
-                style={{ opacity: 0 }}
-                className="group relative will-change-transform"
-              >
-                {/* Ready for a dedicated project route — plays tactile click sound without opening a modal */}
-                <button
-                  type="button"
-                  onClick={() => playUiSound("navClick")}
-                  data-cursor-label="OPEN"
-                  data-cursor-icon=""
-                  data-cursor-variant="wave"
-                  data-cursor-color={project.cursorColor}
-                  data-custom-sound
-                  aria-label={`Open ${project.name}`}
-                  className="flex w-full flex-col gap-3 text-left transition-transform duration-150 ease-out active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-cinnabar"
+              {rowItems.map(({ project, idx, deckSlot }) => (
+                <div
+                  key={project.id}
+                  role="listitem"
+                  style={
+                    {
+                      "--deck-z": deckSlot.baseZ,
+                      "--deck-rot": `${deckSlot.tilt}deg`,
+                    } as React.CSSProperties
+                  }
+                  className="projects-card-slot"
                 >
-                  <div className="relative w-full overflow-hidden rounded-[2px] bg-ink shadow-[0_18px_42px_rgba(28,27,26,0.14)]">
-                    <Image
-                      src={project.img}
-                      alt={project.name}
-                      width={2174}
-                      height={1358}
-                      sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1280px) 58vw, 840px"
-                      className="block h-auto w-full transition-transform duration-500 ease-out will-change-transform group-hover:scale-[1.03]"
-                    />
-
-                    <div
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute inset-0 transition-colors duration-500 ${project.overlayClass}`}
-                    />
-
-                    {/* Always-visible OPEN cue on touch/click devices (no hover cursor available) */}
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-ink/82 px-3 py-1.5 font-social text-[10px] leading-none uppercase tracking-[0.16em] text-spring backdrop-blur-[2px] [@media(hover:hover)_and_(pointer:fine)]:hidden"
-                    >
-                      Open ↗
-                    </span>
-
-                    {/* Project type caption badge — no numbers */}
-                    <span
+                  <div
+                    ref={(el) => {
+                      parallaxRefs.current[idx] = el;
+                    }}
+                  >
+                    <article
                       ref={(el) => {
-                        captionRefs.current[idx] = el;
+                        cardRefs.current[idx] = el;
                       }}
-                      className={`absolute bottom-3 left-3 max-w-[85%] px-2.5 py-1.5 font-social text-[10px] leading-snug tracking-[0.04em] transition-transform duration-300 ease-out group-hover:translate-x-1 sm:bottom-4 sm:left-4 sm:px-3 sm:text-[11px] lg:bottom-5 lg:left-5 lg:text-xs ${project.captionClass}`}
+                      style={{ opacity: 0 }}
+                      className="projects-card-lift group relative"
                     >
-                      {project.type}
-                    </span>
-                  </div>
-
-                  {/* Clean card title bar directly underneath the frame */}
-                  <div className="flex items-baseline justify-between gap-3 px-0.5 pt-0.5 sm:gap-4 sm:pt-1">
-                    <h3 className="font-impact text-[clamp(1.45rem,2.6vw,2.25rem)] leading-[0.92] uppercase tracking-tight text-ink transition-colors duration-300 group-hover:text-cinnabar">
-                      {project.name}
-                    </h3>
-                    <div className="flex shrink-0 items-center gap-2 font-social text-[10px] uppercase tracking-[0.16em] text-ink/60 sm:gap-2.5 md:text-[11px]">
-                      <span>{project.projectType}</span>
-                      <span
-                        aria-hidden="true"
-                        className="text-sm leading-none text-cinnabar transition-transform duration-300 ease-out group-hover:translate-x-1 group-hover:-translate-y-1"
+                      {/* Navigate to dedicated project case-study route with tactile click sound */}
+                      <Link
+                        href={`/projects/${project.id}`}
+                        onClick={() => playUiSound("navClick")}
+                        data-cursor-label="OPEN"
+                        data-cursor-icon=""
+                        data-cursor-variant="wave"
+                        data-cursor-color={project.cursorColor}
+                        data-cursor-text-shadow="true"
+                        data-custom-sound
+                        aria-label={`Open ${project.name} — ${project.type} (${project.projectType})`}
+                        className="projects-card-frame flex w-full flex-col gap-3 text-left active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-cinnabar"
                       >
-                        ↗
-                      </span>
-                    </div>
+                        <div className="relative w-full overflow-hidden rounded-[2px] bg-ink shadow-[0_10px_24px_rgba(28,27,26,0.12)]">
+                          <Image
+                            src={project.img}
+                            alt={`${project.name} preview`}
+                            width={2174}
+                            height={1358}
+                            sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 440px"
+                            className="block h-auto w-full"
+                          />
+
+                          <div
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute inset-0 transition-colors duration-300 ${project.overlayClass}`}
+                          />
+
+                          {/* Always-visible OPEN cue on touch/click devices (no hover cursor available) */}
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-ink/90 px-3 py-1.5 font-social text-[10px] leading-none uppercase tracking-[0.16em] text-spring [@media(hover:hover)_and_(pointer:fine)]:hidden"
+                          >
+                            Open ↗
+                          </span>
+
+                          {/* Project type caption badge — no numbers */}
+                          <span
+                            ref={(el) => {
+                              captionRefs.current[idx] = el;
+                            }}
+                            className={`absolute bottom-3 left-3 max-w-[85%] px-2.5 py-1.5 font-social text-[10px] leading-snug tracking-[0.04em] transition-transform duration-300 ease-out group-hover:translate-x-1 sm:bottom-4 sm:left-4 sm:px-3 sm:text-[11px] lg:bottom-3.5 lg:left-3.5 lg:px-2.5 lg:py-1 lg:text-[11px] ${project.captionClass}`}
+                          >
+                            {project.type}
+                          </span>
+                        </div>
+
+                        {/* Clean card title bar directly underneath the frame */}
+                        <div className="flex items-baseline justify-between gap-3 px-0.5 pt-0.5 sm:gap-4 sm:pt-1">
+                          <h3 className="font-impact text-[clamp(1.35rem,2.1vw,1.95rem)] leading-[0.94] uppercase tracking-tight text-ink transition-colors duration-300 group-hover:text-cinnabar">
+                            {project.name}
+                          </h3>
+                          <div className="flex shrink-0 items-center gap-1.5 font-social text-[10px] uppercase tracking-[0.14em] text-ink/60 sm:gap-2">
+                            <span>{project.projectType}</span>
+                            <span
+                              aria-hidden="true"
+                              className="text-sm leading-none text-cinnabar transition-transform duration-300 ease-out group-hover:translate-x-1 group-hover:-translate-y-1"
+                            >
+                              ↗
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+                    </article>
                   </div>
-                </button>
-              </article>
+                </div>
+              ))}
             </div>
           ))}
         </div>
