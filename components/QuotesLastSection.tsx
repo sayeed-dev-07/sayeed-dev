@@ -19,12 +19,70 @@ interface OverlayWord {
   rotate: number;
 }
 
-const BG_SVG_ASPECT = 75.6 / 810.35;
-// Matches -my-[0.5%] tight notebook-line overlap so rows interlock without gaps
-const BG_ROW_EFFECTIVE_RATIO = BG_SVG_ASPECT * 0.88;
-const DEFAULT_ROW_COUNT = 10;
-const MIN_ROW_COUNT = 8;
+const BG_SVG_ASPECT = 75.6035 / 810.35;
+// Matches not-first:-mt-[1.1%] tight notebook-line overlap (resolved against container width)
+const BG_ROW_OVERLAP_RATIO = 0.011;
+const BG_ROW_NET_RATIO = BG_SVG_ASPECT - BG_ROW_OVERLAP_RATIO;
+const DEFAULT_ROW_COUNT = 6;
+const MIN_ROW_COUNT = 3;
 const MAX_ROW_COUNT = 36;
+
+interface DropFrame {
+  /** Normalized progress fraction of the word's duration spent holding the previous frame before snapping here */
+  hold: number;
+  /** Fraction of ampX offset (-1..1) */
+  xFrac: number;
+  /** Fraction of riseY offset (0..1) */
+  yFrac: number;
+  /** Extra rotation offset in degrees */
+  rotOffset: number;
+  /** Scale multiplier */
+  scale: number;
+  /** Horizontal skew in degrees */
+  skewX: number;
+  /** Opacity (defaults to 1) */
+  autoAlpha?: number;
+}
+
+// Irregular held poses per word — every transition uses steps(1) so each word stutters like a real FPS drop
+const WORD_DROP_SEQUENCES: DropFrame[][] = [
+  [
+    { hold: 0.02, xFrac: -1.0, yFrac: 0.92, rotOffset: 7, scale: 1.04, skewX: 5, autoAlpha: 1 },
+    { hold: 0.17, xFrac: 0.78, yFrac: 0.62, rotOffset: -5, scale: 0.96, skewX: -4 },
+    { hold: 0.08, xFrac: -0.58, yFrac: 0.44, rotOffset: 4.5, scale: 1.03, skewX: 3 },
+    { hold: 0.22, xFrac: 0.34, yFrac: 0.18, rotOffset: -2.5, scale: 0.98, skewX: -2 },
+    { hold: 0.09, xFrac: -0.18, yFrac: 0.07, rotOffset: 1.6, scale: 1.02, skewX: 1.2 },
+    { hold: 0.19, xFrac: 0.07, yFrac: -0.04, rotOffset: -0.8, scale: 0.99, skewX: -0.6 },
+    { hold: 0.11, xFrac: 0, yFrac: 0, rotOffset: 0, scale: 1, skewX: 0, autoAlpha: 1 },
+  ],
+  [
+    { hold: 0.02, xFrac: 0.95, yFrac: 0.88, rotOffset: -6.5, scale: 0.95, skewX: -4.5, autoAlpha: 1 },
+    { hold: 0.11, xFrac: -0.72, yFrac: 0.7, rotOffset: 5.5, scale: 1.04, skewX: 4 },
+    { hold: 0.24, xFrac: 0.6, yFrac: 0.36, rotOffset: -4, scale: 0.97, skewX: -3 },
+    { hold: 0.07, xFrac: -0.36, yFrac: 0.26, rotOffset: 2.8, scale: 1.02, skewX: 2.2 },
+    { hold: 0.16, xFrac: 0.16, yFrac: 0.06, rotOffset: -1.4, scale: 0.99, skewX: -1 },
+    { hold: 0.09, xFrac: -0.06, yFrac: -0.03, rotOffset: 0.7, scale: 1.01, skewX: 0.5 },
+    { hold: 0.18, xFrac: 0, yFrac: 0, rotOffset: 0, scale: 1, skewX: 0, autoAlpha: 1 },
+  ],
+  [
+    { hold: 0.02, xFrac: -0.9, yFrac: 0.95, rotOffset: 6, scale: 1.03, skewX: 4.5, autoAlpha: 1 },
+    { hold: 0.21, xFrac: 0.84, yFrac: 0.56, rotOffset: -5.5, scale: 0.96, skewX: -4 },
+    { hold: 0.07, xFrac: -0.46, yFrac: 0.39, rotOffset: 3.5, scale: 1.02, skewX: 2.5 },
+    { hold: 0.12, xFrac: 0.28, yFrac: 0.2, rotOffset: -2.2, scale: 0.98, skewX: -1.8 },
+    { hold: 0.23, xFrac: -0.14, yFrac: 0.08, rotOffset: 1.2, scale: 1.01, skewX: 1 },
+    { hold: 0.1, xFrac: 0.05, yFrac: -0.02, rotOffset: -0.6, scale: 1, skewX: -0.4 },
+    { hold: 0.12, xFrac: 0, yFrac: 0, rotOffset: 0, scale: 1, skewX: 0, autoAlpha: 1 },
+  ],
+  [
+    { hold: 0.02, xFrac: 1.0, yFrac: 0.82, rotOffset: -7, scale: 0.96, skewX: -5, autoAlpha: 1 },
+    { hold: 0.08, xFrac: -0.66, yFrac: 0.68, rotOffset: 4.8, scale: 1.03, skewX: 3.5 },
+    { hold: 0.18, xFrac: 0.52, yFrac: 0.32, rotOffset: -3.6, scale: 0.97, skewX: -2.8 },
+    { hold: 0.22, xFrac: -0.26, yFrac: 0.15, rotOffset: 2, scale: 1.02, skewX: 1.6 },
+    { hold: 0.08, xFrac: 0.14, yFrac: -0.05, rotOffset: -1.1, scale: 0.99, skewX: -0.8 },
+    { hold: 0.17, xFrac: -0.05, yFrac: 0.02, rotOffset: 0.5, scale: 1.01, skewX: 0.4 },
+    { hold: 0.12, xFrac: 0, yFrac: 0, rotOffset: 0, scale: 1, skewX: 0, autoAlpha: 1 },
+  ],
+];
 
 const OVERLAY_WORDS: OverlayWord[] = [
   {
@@ -83,27 +141,31 @@ export default function QuotesLastSection() {
   const overlayWordRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [rowCount, setRowCount] = useState(DEFAULT_ROW_COUNT);
 
-  // Measure the full-viewport stage with overscan so rows fill 100dvh even after mobile toolbars hide
+  // Fit the exact whole number of unclipped ink rows inside the padded stage
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
 
     const updateRows = () => {
-      const width = stage.clientWidth;
-      const height = stage.clientHeight;
-      if (width <= 0 || height <= 0) return;
+      const style = window.getComputedStyle(stage);
+      const padLeft = parseFloat(style.paddingLeft) || 0;
+      const padRight = parseFloat(style.paddingRight) || 0;
+      const padTop = parseFloat(style.paddingTop) || 0;
+      const padBottom = parseFloat(style.paddingBottom) || 0;
 
-      const netRowHeight = width * BG_ROW_EFFECTIVE_RATIO;
-      // +4 overscan covers mobile toolbar hide/show (~60-100px) without rebuilding the timeline mid-scroll
+      const innerWidth = stage.clientWidth - padLeft - padRight;
+      const innerHeight = stage.clientHeight - padTop - padBottom;
+      if (innerWidth <= 0 || innerHeight <= 0) return;
+
+      const overlapPx = innerWidth * BG_ROW_OVERLAP_RATIO;
+      const netRowHeight = innerWidth * BG_ROW_NET_RATIO;
+      // Floor guarantees every row renders completely inside the top/bottom padding with zero vertical clipping
       const needed = Math.min(
         MAX_ROW_COUNT,
-        Math.max(MIN_ROW_COUNT, Math.ceil(height / netRowHeight) + 4)
+        Math.max(MIN_ROW_COUNT, Math.floor((innerHeight - overlapPx) / netRowHeight))
       );
-      setRowCount((prev) => {
-        // Only grow when current rows wouldn't cover the expanded height, or shrink on big orientation changes
-        if (needed > prev || prev - needed >= 4) return needed;
-        return prev;
-      });
+
+      setRowCount((prev) => (needed !== prev ? needed : prev));
     };
 
     updateRows();
@@ -155,8 +217,8 @@ export default function QuotesLastSection() {
           }
 
           const isNarrowPhone = window.innerWidth < 480;
-          const ampX = isDesktop ? 18 : isNarrowPhone ? 7 : 11;
-          const riseY = isDesktop ? 130 : isNarrowPhone ? 68 : 92;
+          const ampX = isDesktop ? 14 : isNarrowPhone ? 6 : 9;
+          const riseY = isDesktop ? 88 : isNarrowPhone ? 46 : 64;
 
           // Set initial offscreen alternating positions for background SVG lines
           bgRows.forEach((row, idx) => {
@@ -175,8 +237,8 @@ export default function QuotesLastSection() {
             gsap.set(el, {
               x: dir * ampX,
               y: riseY,
-              skewX: dir * -6,
-              scale: 0.92,
+              skewX: dir * -5,
+              scale: 0.94,
               rotation: baseRot + dir * 6,
               autoAlpha: 0,
               force3D: true,
@@ -193,14 +255,14 @@ export default function QuotesLastSection() {
                   pin: true,
                   pinSpacing: true,
                   anticipatePin: 1,
-                  scrub: 0.85,
+                  scrub: 0.4,
                   invalidateOnRefresh: true,
                 }
               : {
                   trigger: section,
                   start: "top top",
                   end: "bottom bottom",
-                  scrub: 0.45,
+                  scrub: 0.25,
                   invalidateOnRefresh: true,
                 },
           });
@@ -228,86 +290,31 @@ export default function QuotesLastSection() {
           const phase1End =
             (bgRows.length > 0 ? (bgRows.length - 1) * rowStep : 0) + rowDur;
 
-          // Phase 2: After bg rows finish, each overlay word rises one-by-one along a vibrating broken path
+          // Phase 2: Overlay words snap upward one-by-one using uneven steps(1) frame-holds (FPS-drop effect)
           const wordStartBase = phase1End + 0.14;
-          const wordDuration = 0.72;
+          const wordDuration = 0.78;
           const wordGap = 0.08;
 
           overlayWords.forEach((el, idx) => {
             const baseRot = OVERLAY_WORDS[idx]?.rotate ?? 0;
-            const dir = idx % 2 === 0 ? 1 : -1;
+            const frames = WORD_DROP_SEQUENCES[idx % WORD_DROP_SEQUENCES.length];
             const startAt = wordStartBase + idx * (wordDuration + wordGap);
 
             tl.to(
               el,
               {
-                keyframes: [
-                  {
-                    x: -dir * ampX,
-                    y: riseY * 0.72,
-                    skewX: dir * 6,
-                    rotation: baseRot - dir * 5.5,
-                    scale: 1.03,
-                    autoAlpha: 1,
-                    duration: wordDuration * 0.16,
-                    ease: "steps(2)",
-                  },
-                  {
-                    x: dir * ampX * 0.85,
-                    y: riseY * 0.48,
-                    skewX: -dir * 5,
-                    rotation: baseRot + dir * 4.5,
-                    scale: 0.97,
-                    duration: wordDuration * 0.15,
-                    ease: "steps(2)",
-                  },
-                  {
-                    x: -dir * ampX * 0.65,
-                    y: riseY * 0.28,
-                    skewX: dir * 4,
-                    rotation: baseRot - dir * 3.5,
-                    scale: 1.02,
-                    duration: wordDuration * 0.14,
-                    ease: "steps(2)",
-                  },
-                  {
-                    x: dir * ampX * 0.42,
-                    y: riseY * 0.14,
-                    skewX: -dir * 2.5,
-                    rotation: baseRot + dir * 2.2,
-                    scale: 0.99,
-                    duration: wordDuration * 0.14,
-                    ease: "steps(2)",
-                  },
-                  {
-                    x: -dir * ampX * 0.22,
-                    y: riseY * 0.05,
-                    skewX: dir * 1.4,
-                    rotation: baseRot - dir * 1.2,
-                    scale: 1.01,
-                    duration: wordDuration * 0.13,
-                    ease: "none",
-                  },
-                  {
-                    x: dir * ampX * 0.1,
-                    y: -3,
-                    skewX: -dir * 0.6,
-                    rotation: baseRot + dir * 0.6,
-                    scale: 1,
-                    duration: wordDuration * 0.12,
-                    ease: "none",
-                  },
-                  {
-                    x: 0,
-                    y: 0,
-                    skewX: 0,
-                    rotation: baseRot,
-                    scale: 1,
-                    autoAlpha: 1,
-                    duration: wordDuration * 0.16,
-                    ease: "power3.out",
-                  },
-                ],
+                keyframes: frames.map((frame) => ({
+                  x: frame.xFrac * ampX,
+                  y: frame.yFrac * riseY,
+                  skewX: frame.skewX,
+                  rotation: baseRot + frame.rotOffset,
+                  scale: frame.scale,
+                  ...(frame.autoAlpha !== undefined
+                    ? { autoAlpha: frame.autoAlpha }
+                    : {}),
+                  duration: wordDuration * frame.hold,
+                  ease: "steps(1)",
+                })),
                 force3D: true,
               },
               startAt
@@ -339,15 +346,15 @@ export default function QuotesLastSection() {
       aria-label="Closing statement"
       className="quotes-last-runway relative w-full overflow-x-clip bg-spring"
     >
-      {/* Full 100dvh stage filled edge-to-edge with ink text lines (grows when mobile bars hide) */}
+      {/* Full 100dvh stage with top, bottom, and horizontal padding so whole ink rows sit cleanly inside */}
       <div
         ref={stageRef}
-        className="quotes-last-stage relative flex w-full items-center justify-center overflow-hidden bg-spring"
+        className="quotes-last-stage relative flex w-full items-center justify-center overflow-hidden bg-spring px-5 py-12 sm:px-8 lg:px-12"
       >
         {/* Repeated handwritten ink background rows (quotes_last.svg) — alternating left/right reveal */}
         <div
           aria-hidden="true"
-          className="pointer-events-none flex w-full select-none flex-col items-center justify-center px-2 sm:px-3 lg:px-4"
+          className="pointer-events-none flex w-full select-none flex-col items-center justify-center"
         >
           {Array.from({ length: rowCount }, (_, idx) => (
             <div
@@ -356,12 +363,12 @@ export default function QuotesLastSection() {
                 bgRowRefs.current[idx] = el;
               }}
               style={getMaskStyle("/logo/quotes_last.svg")}
-              className="aspect-[810.35/75.60] w-full shrink-0 bg-ink will-change-transform -my-[0.55%]"
+              className="aspect-[810.35/75.6035] w-full shrink-0 bg-ink will-change-transform not-first:-mt-[1.1%]"
             />
           ))}
         </div>
 
-        {/* Oversized tilted cinnabar SVG words rising sequentially along a vibrating broken path */}
+        {/* Oversized tilted cinnabar SVG words stepping upward one-by-one with an FPS-drop hold pattern */}
         <div className="pointer-events-none absolute inset-0 z-10">
           {OVERLAY_WORDS.map((word, idx) => (
             <div
