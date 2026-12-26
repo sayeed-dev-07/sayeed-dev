@@ -46,10 +46,10 @@ const NAV_LINKS = [
 ];
 
 const SOCIAL_LINKS = [
-  { label: "GitHub", href: "https://github.com/your-username" },
-  { label: "Facebook", href: "https://facebook.com/your-username" },
-  { label: "Twitter", href: "https://x.com/your-username" },
-  { label: "Mail", href: "mailto:hello@example.com", external: false },
+  { label: "GitHub", href: "https://github.com/sayeed-dev-07" },
+  { label: "Facebook", href: "https://www.facebook.com/KAIxLUFFY/" },
+  { label: "Twitter", href: "https://x.com/ShorifSaye76262" },
+  { label: "Mail", href: "mailto:expsayeedshorif@gmail.com", external: false },
 ];
 
 function createSprites(): HTMLCanvasElement[] {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
 import { smoothScrollWithSound } from "@/lib/scroll-to";
 import { playUiSound } from "@/lib/ui-sounds";
@@ -31,33 +30,32 @@ interface DirectoryLink {
   external?: boolean;
 }
 
-// Replace these dummy URLs with your real profile links
 const SOCIAL_LINKS: SocialLink[] = [
   {
     id: "github",
     label: "GitHub",
-    href: "https://github.com/your-username",
+    href: "https://github.com/sayeed-dev-07",
     hoverColor: PALETTE.cinnabar,
     cursorColor: "cinnabar",
   },
   {
     id: "facebook",
     label: "Facebook",
-    href: "https://facebook.com/your-username",
+    href: "https://www.facebook.com/KAIxLUFFY/",
     hoverColor: PALETTE.cobalt,
     cursorColor: "cobalt",
   },
   {
     id: "twitter",
     label: "Twitter",
-    href: "https://x.com/your-username",
+    href: "https://x.com/ShorifSaye76262",
     hoverColor: PALETTE.marigold,
     cursorColor: "marigold",
   },
   {
     id: "mail",
     label: "Mail",
-    href: "mailto:hello@example.com",
+    href: "mailto:expsayeedshorif@gmail.com",
     hoverColor: PALETTE.cinnabar,
     cursorColor: "cinnabar",
   },
@@ -211,39 +209,8 @@ function SocialRollingLink({ item }: { item: SocialLink }) {
   );
 }
 
-function DirectoryRollingLink({
-  item,
-  isSubPage = false,
-}: {
-  item: DirectoryLink;
-  isSubPage?: boolean;
-}) {
+function DirectoryRollingLink({ item }: { item: DirectoryLink }) {
   const { active, handlers } = useRollingHover();
-
-  if (!item.external && isSubPage) {
-    return (
-      <li>
-        <Link
-          href={`/${item.href}`}
-          data-custom-sound
-          onClick={() => playUiSound("navClick")}
-          data-cursor-color="cinnabar"
-          {...handlers}
-          className="inline-flex items-baseline justify-end gap-2.5 font-social text-[clamp(0.82rem,1.12vw,1.08rem)] uppercase tracking-[0.07em]"
-        >
-          <RollingLayers
-            text={item.label}
-            active={active}
-            topClassName="text-ink"
-            bottomClassName="text-cinnabar"
-          />
-          <span aria-hidden="true" className="text-cinnabar">
-            {item.index}
-          </span>
-        </Link>
-      </li>
-    );
-  }
 
   return (
     <li>
@@ -299,7 +266,7 @@ function BackToTopButton({ isSubPage = false }: { isSubPage?: boolean }) {
       onClick={handleClick}
       data-cursor-color="cinnabar"
       {...handlers}
-      className="mb-8 inline-flex font-social text-[clamp(0.75rem,0.95vw,0.92rem)] uppercase tracking-[0.14em] sm:mb-10"
+      className={`${isSubPage ? "" : "mb-8 sm:mb-10 "}inline-flex font-social text-[clamp(0.75rem,0.95vw,0.92rem)] uppercase tracking-[0.14em]`}
     >
       <RollingLayers
         text="[ Back to Top ]"
@@ -355,36 +322,30 @@ export default function Footer({ isSubPage = false }: { isSubPage?: boolean }) {
           </nav>
         </div>
 
-        {/* Right Column: [ BACK TO TOP ] + 2-column numbered directory */}
+        {/* Right Column: [ BACK TO TOP ] (+ numbered directory on home page) */}
         <div className="flex flex-col items-start lg:items-end">
           <BackToTopButton isSubPage={isSubPage} />
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-3.5 sm:gap-x-12 sm:gap-y-4 lg:gap-x-16">
-            <ul
-              aria-label="Site sections"
-              className="flex flex-col gap-3.5 sm:gap-4 lg:items-end"
-            >
-              {DIRECTORY_LEFT.map((item) => (
-                <DirectoryRollingLink
-                  key={item.href}
-                  item={item}
-                  isSubPage={isSubPage}
-                />
-              ))}
-            </ul>
-            <ul
-              aria-label="Selected live projects"
-              className="flex flex-col gap-3.5 sm:gap-4 lg:items-end"
-            >
-              {DIRECTORY_RIGHT.map((item) => (
-                <DirectoryRollingLink
-                  key={item.href}
-                  item={item}
-                  isSubPage={isSubPage}
-                />
-              ))}
-            </ul>
-          </div>
+          {!isSubPage && (
+            <div className="grid grid-cols-2 gap-x-8 gap-y-3.5 sm:gap-x-12 sm:gap-y-4 lg:gap-x-16">
+              <ul
+                aria-label="Site sections"
+                className="flex flex-col gap-3.5 sm:gap-4 lg:items-end"
+              >
+                {DIRECTORY_LEFT.map((item) => (
+                  <DirectoryRollingLink key={item.href} item={item} />
+                ))}
+              </ul>
+              <ul
+                aria-label="Selected live projects"
+                className="flex flex-col gap-3.5 sm:gap-4 lg:items-end"
+              >
+                {DIRECTORY_RIGHT.map((item) => (
+                  <DirectoryRollingLink key={item.href} item={item} />
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
 

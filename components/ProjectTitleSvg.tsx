@@ -13,6 +13,57 @@ const PALETTE = {
 
 export function LeadTitleSvg({ projectId }: TitleSvgProps) {
   switch (projectId) {
+    case "aniwear":
+      // Editorial garment-tag corner stitch + crisp cinnabar underline
+      return (
+        <>
+          <svg
+            viewBox="0 0 48 48"
+            fill="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-5 -left-8 hidden h-8 w-8 overflow-visible sm:block lg:-top-7 lg:-left-11 lg:h-10 lg:w-10"
+          >
+            <path
+              data-title-svg
+              d="M8 34 L 8 10 L 34 10"
+              stroke={PALETTE.ink}
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              data-title-svg
+              d="M16 18 L 24 26"
+              stroke={PALETTE.marigold}
+              strokeWidth="3.8"
+              strokeLinecap="round"
+            />
+          </svg>
+          <svg
+            viewBox="0 0 260 22"
+            fill="none"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-1 left-0 h-3 w-full overflow-visible sm:h-4"
+          >
+            <path
+              data-title-svg
+              d="M4 10 C 64 4, 152 16, 256 8"
+              stroke={PALETTE.cinnabar}
+              strokeWidth="5"
+              strokeLinecap="round"
+            />
+            <path
+              data-title-svg
+              d="M16 19 C 88 15, 174 20, 240 16"
+              stroke={PALETTE.cobalt}
+              strokeWidth="2.8"
+              strokeLinecap="round"
+            />
+          </svg>
+        </>
+      );
+
     case "personal-blog-site":
       // Fountain-pen double wavy underline + quotation ticks
       return (
@@ -718,6 +769,26 @@ export function AccentTitleSvg({ projectId }: TitleSvgProps) {
 
 export function TailTitleSvg({ projectId }: TitleSvgProps) {
   switch (projectId) {
+    case "aniwear":
+      // Subtle angled editorial brush underline
+      return (
+        <svg
+          viewBox="0 0 360 24"
+          fill="none"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-2 left-0 h-3 w-full overflow-visible sm:h-4"
+        >
+          <path
+            data-title-svg
+            d="M8 14 C 98 6, 224 19, 352 9"
+            stroke={PALETTE.ink}
+            strokeWidth="3.8"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+
     case "animated-portfolio-2":
       // Smooth sine wave curve flowing under the tail line
       return (

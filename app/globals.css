@@ -41,33 +41,42 @@
 [data-cursor-color="spring"] {
   --cursor-color: var(--spring);
 }
+
 [data-cursor-color="ink"] {
   --cursor-color: var(--ink);
 }
+
 [data-cursor-color="cinnabar"] {
   --cursor-color: var(--cinnabar);
 }
+
 [data-cursor-color="cherub"] {
   --cursor-color: var(--cherub);
 }
+
 [data-cursor-color="sail"] {
   --cursor-color: var(--sail);
 }
+
 [data-cursor-color="cobalt"] {
   --cursor-color: var(--cobalt);
 }
+
 [data-cursor-color="marigold"] {
   --cursor-color: var(--marigold);
 }
+
 [data-cursor-color="grey"] {
   --cursor-color: var(--grey);
 }
+
 [data-cursor-color="grey-soft"] {
   --cursor-color: var(--grey-soft);
 }
 
 /* Hide the native OS cursor so only the custom cursor ball is visible */
 @media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+
   *,
   *::before,
   *::after {
@@ -114,10 +123,14 @@ body {
 }
 
 @keyframes caret-blink {
-  0%, 49% {
+
+  0%,
+  49% {
     opacity: 1;
   }
-  50%, 100% {
+
+  50%,
+  100% {
     opacity: 0;
   }
 }
@@ -147,6 +160,17 @@ body {
 
 .projects-wall-runway {
   height: 165svh;
+}
+
+/* Project detail top hero band (explicit CSS so HMR & all browsers compute exact height) */
+.detail-hero-band {
+  height: 30vh;
+  height: 30svh;
+}
+
+.detail-hero-offset {
+  padding-top: 30vh;
+  padding-top: 30svh;
 }
 
 @media (min-width: 640px) {

@@ -23,6 +23,10 @@ import {
   LeadTitleSvg,
   TailTitleSvg,
 } from "@/components/ProjectTitleSvg";
+import {
+  HandDrawnTechBadge,
+  pickFeaturedTechIndex,
+} from "@/components/HandDrawnBadge";
 
 gsap.registerPlugin(
   CustomEase,
@@ -122,6 +126,133 @@ const CLOUD_OUTER_PATH =
 const CLOUD_INNER_PATH =
   "M49.13 23.5C54.77 25.54 57.62 32.54 54.94 37.78C52.91 41.76 47.44 42.42 47.03 38.74C46.81 36.75 46.31 36.11 44.96 36.11C42.14 36.11 42.15 40.62 44.99 43.3C52.15 50.08 63.14 39.46 59.54 29.23C59.23 28.36 59.28 28.31 61.62 26.84C74.98 18.47 92.69 32.34 86.98 46.7C85.21 51.16 81.86 53.25 76.51 53.22C72.1 53.21 69.74 51.44 68.93 47.56C67.94 42.77 73.34 39.47 77.49 42.32C78.99 43.36 80.32 43.23 80.95 42.01C82.72 38.58 74.86 35.69 70.09 38.03C61.96 42.01 63.71 54.64 72.72 57.06C74.42 57.51 78.62 57.53 80.19 57.09C81.53 56.72 81.39 56.63 81.62 57.88C83.04 65.4 77.09 71.91 68.46 72.24C63.57 72.42 58.86 70.95 56.39 68.45C54.39 66.43 53.13 66.6 51.95 69C48.19 76.66 35.02 77.13 31.29 69.72C28.82 64.82 29.34 60.43 32.55 59.06C35.38 57.85 37.78 58.76 38.53 61.35C39.33 64.1 42.61 63.98 42.61 61.21C42.61 57.63 39.03 54.48 34.95 54.48C29.24 54.48 25.19 58.78 25.63 64.38C25.75 65.88 25.74 65.89 23.87 65.27C16.86 62.97 12.36 57.21 10.59 48.29C10.07 45.68 9.83 39.95 10.24 40.19C10.38 40.28 11.13 40.76 11.9 41.28C15 43.36 17.19 44.07 20.43 44.07C24.06 44.06 24.68 43.69 25.09 41.34C25.8 37.25 29.49 35.19 33.23 36.8C36.18 38.06 36.93 37.47 36.93 33.84C36.93 25.6 42.32 21.03 49.13 23.5Z";
 
+interface SketchActionLinkProps {
+  href: string;
+  label: string;
+  strokeColor: string;
+  cursorColor: "cinnabar" | "cobalt" | "marigold";
+  variant: "primary" | "secondary";
+}
+
+function SketchActionLink({
+  href,
+  label,
+  strokeColor,
+  cursorColor,
+  variant,
+}: SketchActionLinkProps) {
+  const loopRef = useRef<SVGPathElement>(null);
+  const lineRef = useRef<SVGPathElement>(null);
+
+  const setHovered = (entering: boolean) => {
+    const loop = loopRef.current;
+    const line = lineRef.current;
+    if (!loop || !line) return;
+
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (reduced) {
+      gsap.set(loop, { drawSVG: entering ? "0% 100%" : "0% 0%" });
+      gsap.set(line, { drawSVG: entering ? "0% 0%" : "0% 100%" });
+      return;
+    }
+
+    gsap.killTweensOf([loop, line]);
+    gsap.to(loop, {
+      drawSVG: entering ? "0% 100%" : "0% 0%",
+      duration: entering ? 0.42 : 0.24,
+      ease: entering ? "power2.out" : "power2.in",
+    });
+    gsap.to(line, {
+      drawSVG: entering ? "0% 0%" : "0% 100%",
+      duration: entering ? 0.22 : 0.3,
+      ease: entering ? "power2.in" : "power2.out",
+    });
+  };
+
+  const resetInstant = () => {
+    const loop = loopRef.current;
+    const line = lineRef.current;
+    if (!loop || !line) return;
+    gsap.killTweensOf([loop, line]);
+    gsap.set(loop, { drawSVG: "0% 0%" });
+    gsap.set(line, { drawSVG: "0% 100%" });
+  };
+
+  useEffect(() => {
+    resetInstant();
+    const onVisibility = () => {
+      if (document.hidden) resetInstant();
+    };
+    window.addEventListener("blur", resetInstant);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("blur", resetInstant);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-cursor-color={cursorColor}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={(e) => {
+        if (e.currentTarget.matches(":focus-visible")) setHovered(true);
+      }}
+      onBlur={() => setHovered(false)}
+      onClick={(e) => {
+        resetInstant();
+        e.currentTarget.blur();
+      }}
+      className={`relative inline-flex items-center justify-center px-4 py-2 font-social text-[11px] uppercase tracking-[0.14em] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cinnabar ${variant === "primary"
+        ? "text-cinnabar hover:text-ink"
+        : "text-ink hover:text-cobalt"
+        }`}
+    >
+      <span className="relative z-10">{label}</span>
+      {/* Resting hand-drawn underline */}
+      <svg
+        viewBox="0 0 120 12"
+        fill="none"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-1 -bottom-0.5 h-2.5 w-[calc(100%-8px)] overflow-visible"
+      >
+        <path
+          ref={lineRef}
+          d="M2 7 C 34 3, 76 10, 118 5"
+          stroke={strokeColor}
+          strokeWidth={variant === "primary" ? "2.4" : "1.8"}
+          strokeLinecap="round"
+        />
+      </svg>
+      {/* Hover hand-drawn sketchy ink loop */}
+      <svg
+        viewBox="0 0 160 54"
+        fill="none"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-x-1.5 -inset-y-1 h-[calc(100%+8px)] w-[calc(100%+12px)] overflow-visible"
+      >
+        <path
+          ref={loopRef}
+          d="M14 10 C 46 3, 126 2, 148 12 C 158 17, 158 39, 144 45 C 118 52, 34 52, 12 43 C 2 38, 2 16, 20 8 C 52 2, 98 4, 134 7"
+          stroke={strokeColor}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </a>
+  );
+}
+
 interface ProjectDetailViewProps {
   project: ProjectItem;
   nextProject: ProjectItem;
@@ -198,86 +329,40 @@ export default function ProjectDetailView({
     });
   };
 
-  const hoverActionPrimary = (
-    e: React.SyntheticEvent<HTMLElement>,
-    entering: boolean
-  ) => {
-    const el = e.currentTarget;
-    if (isReducedMotion()) {
-      gsap.set(el, { backgroundColor: entering ? "#e33529" : "#1c1b1a", y: 0 });
-      return;
-    }
-    gsap.to(el, {
-      backgroundColor: entering ? "#e33529" : "#1c1b1a",
-      y: entering ? -2 : 0,
-      duration: 0.24,
-      ease: "power2.out",
-      overwrite: "auto",
-      force3D: true,
-    });
-  };
-
-  const hoverActionSecondary = (
-    e: React.SyntheticEvent<HTMLElement>,
-    entering: boolean
-  ) => {
-    const el = e.currentTarget;
-    if (isReducedMotion()) {
-      gsap.set(el, {
-        backgroundColor: entering ? "#2b52d9" : "rgba(43, 82, 217, 0)",
-        borderColor: entering ? "#2b52d9" : "rgba(28, 27, 26, 0.25)",
-        color: entering ? "#f3f3e9" : "#1c1b1a",
-        y: 0,
-      });
-      return;
-    }
-    gsap.to(el, {
-      backgroundColor: entering ? "#2b52d9" : "rgba(43, 82, 217, 0)",
-      borderColor: entering ? "#2b52d9" : "rgba(28, 27, 26, 0.25)",
-      color: entering ? "#f3f3e9" : "#1c1b1a",
-      y: entering ? -2 : 0,
-      duration: 0.24,
-      ease: "power2.out",
-      overwrite: "auto",
-      force3D: true,
-    });
-  };
-
   const hoverNextProject = (
     e: React.SyntheticEvent<HTMLElement>,
     entering: boolean
   ) => {
     const root = e.currentTarget;
     const title = root.querySelector<HTMLElement>("[data-next-title]");
-    const arrow = root.querySelector<HTMLElement>("[data-next-arrow]");
+    const line = root.querySelector<SVGPathElement>("[data-next-svg-line]");
     const img = root.querySelector<HTMLElement>("[data-next-img] img");
     if (isReducedMotion()) {
       if (title) gsap.set(title, { color: entering ? "#e33529" : "#1c1b1a" });
-      if (arrow) gsap.set(arrow, { x: 0 });
+      if (line) gsap.set(line, { drawSVG: entering ? "0% 100%" : "0% 0%" });
       if (img) gsap.set(img, { scale: 1 });
       return;
     }
     if (title) {
       gsap.to(title, {
         color: entering ? "#e33529" : "#1c1b1a",
-        duration: 0.28,
+        duration: 0.24,
         ease: "power2.out",
         overwrite: "auto",
       });
     }
-    if (arrow) {
-      gsap.to(arrow, {
-        x: entering ? 10 : 0,
-        duration: 0.3,
-        ease: "power3.out",
+    if (line) {
+      gsap.to(line, {
+        drawSVG: entering ? "0% 100%" : "0% 0%",
+        duration: entering ? 0.36 : 0.22,
+        ease: entering ? "power2.out" : "power2.in",
         overwrite: "auto",
-        force3D: true,
       });
     }
     if (img) {
       gsap.to(img, {
-        scale: entering ? 1.06 : 1,
-        duration: 0.5,
+        scale: entering ? 1.04 : 1,
+        duration: 0.4,
         ease: "power3.out",
         overwrite: "auto",
         force3D: true,
@@ -323,7 +408,10 @@ export default function ProjectDetailView({
         },
         (context) => {
           const { isReduced } = context.conditions ?? {};
-          const reveals = gsap.utils.toArray<HTMLElement>("[data-reveal]", page);
+          const nextLine = page.querySelector<SVGPathElement>("[data-next-svg-line]");
+          if (nextLine) {
+            gsap.set(nextLine, { drawSVG: "0% 0%" });
+          }
 
           // Keep header hidden while the top 30svh hero image is still in view; reveal once covered by <main>
           if (header && main) {
@@ -359,7 +447,6 @@ export default function ProjectDetailView({
           }
 
           if (isReduced) {
-            gsap.set(reveals, { opacity: 1, y: 0 });
             if (allStrokes.length) {
               gsap.set(allStrokes, { drawSVG: "0% 100%" });
             }
@@ -415,27 +502,6 @@ export default function ProjectDetailView({
               );
             });
           }
-
-          // Crisp staggered fade-up reveals for editorial case-study sections
-          reveals.forEach((el) => {
-            gsap.fromTo(
-              el,
-              { opacity: 0, y: 28 },
-              {
-                opacity: 1,
-                y: 0,
-                duration: 0.72,
-                ease: "power3.out",
-                force3D: true,
-                scrollTrigger: {
-                  trigger: el,
-                  start: "top 88%",
-                  once: true,
-                  invalidateOnRefresh: true,
-                },
-              }
-            );
-          });
         }
       );
 
@@ -544,15 +610,28 @@ export default function ProjectDetailView({
         </Link>
       </header>
 
-      {/* Fixed top image (30% viewport height): sits behind SmoothScroll for a pure scroll-under reveal */}
-      <div className="fixed inset-x-0 top-0 z-0 h-[30svh] w-full overflow-hidden bg-ink">
+      {/* Fixed top image (30% viewport height): full image uncropped with blurred edge fill */}
+      <div className="detail-hero-band fixed inset-x-0 top-0 z-0 w-full overflow-hidden bg-spring">
         <Image
-          src={project.img}
-          alt={`${project.name} hero preview`}
+          src={project.heroImg ?? project.img}
+          alt=""
+          fill
+          priority
+          aria-hidden="true"
+          sizes="100vw"
+          className="scale-110 object-cover object-center opacity-75 blur-xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-ink/10"
+        />
+        <Image
+          src={project.heroImg ?? project.img}
+          alt={`${project.name} hero banner`}
           fill
           priority
           sizes="100vw"
-          className="object-cover object-top"
+          className="z-10  object-cover object-center"
         />
       </div>
 
@@ -560,582 +639,578 @@ export default function ProjectDetailView({
       <FooterRevealText />
 
       {/* Smooth-scrolled opaque cream case-study sheet gliding directly over the fixed top image */}
-      <SmoothScroll>
-        <div className="relative z-10 w-full pt-[30svh]">
+      <SmoothScroll smooth={0.75} effects={false}>
+        <div className="detail-hero-offset relative z-10 w-full">
           <main
             ref={mainRef}
-            className="w-full bg-spring shadow-[0_-24px_64px_rgba(28,27,26,0.18)]"
+            className="w-full overflow-x-clip bg-spring shadow-[0_-12px_32px_rgba(28,27,26,0.12)]"
           >
-        <div className="mx-auto w-full max-w-[1180px] px-5 pt-16 pb-20 sm:px-8 sm:pt-22 sm:pb-24 lg:px-12 lg:pt-26 lg:pb-28">
-          {/* 1. Centered poster headline with unique per-project hand-drawn SVG shapes & cursive script accent */}
-          <header data-reveal className="text-center">
-            <p className="mb-3 font-note text-base tracking-[0.04em] text-cobalt sm:mb-4 sm:text-lg">
-              ✦ case study &middot; {details.year} ↓
-            </p>
-            <h1 className="font-impact text-[clamp(2.4rem,6.8vw,5.6rem)] uppercase leading-[1.08] tracking-[-0.015em] text-ink">
-              <span className="relative inline-block pb-1 sm:pb-2">
-                <LeadTitleSvg projectId={project.id} />
-                {details.headlineLead}
-              </span>{" "}
-              <span className="relative inline-block px-4 py-1 sm:px-6">
-                <span className="relative z-10 inline-block -rotate-2 font-hand text-[0.98em] font-semibold lowercase leading-[1.02] tracking-[0.01em] text-cinnabar">
-                  {details.headlineAccent}
-                </span>
-                <AccentTitleSvg projectId={project.id} />
-              </span>
-              {details.headlineTail ? (
-                <>
-                  <br />
-                  <span className="relative mt-2 inline-block pb-1 sm:mt-3">
-                    {details.headlineTail}
-                    <TailTitleSvg projectId={project.id} />
-                  </span>
-                </>
-              ) : null}
-            </h1>
-          </header>
-
-          {/* 2. Left metadata + links | Right project overview */}
-          <section
-            data-reveal
-            aria-label="Project overview"
-            className="mt-14 grid grid-cols-1 gap-10 border-b border-ink/12 pb-14 md:grid-cols-12 md:gap-12 lg:mt-20 lg:pb-16"
-          >
-            <div className="flex flex-col justify-between gap-6 md:col-span-4">
-              <div>
-                <h2 className="font-impact text-[clamp(1.75rem,2.8vw,2.5rem)] uppercase leading-[0.95] text-ink">
-                  {project.name}
-                </h2>
-                <dl className="mt-5 flex flex-col gap-2 font-social text-[11px] uppercase tracking-[0.12em] text-ink/70">
-                  <div className="flex gap-2">
-                    <dt className="text-grey">Type:</dt>
-                    <dd className="text-ink">{project.type}</dd>
-                  </div>
-                  <div className="flex gap-2">
-                    <dt className="text-grey">Role:</dt>
-                    <dd className="text-ink">{details.role}</dd>
-                  </div>
-                  <div className="flex gap-2">
-                    <dt className="text-grey">Year:</dt>
-                    <dd className="text-ink">{details.year}</dd>
-                  </div>
-                  <div className="flex gap-2">
-                    <dt className="text-grey">Timeline:</dt>
-                    <dd className="text-ink">{details.timeline}</dd>
-                  </div>
-                  <div className="flex gap-2">
-                    <dt className="text-grey">Status:</dt>
-                    <dd className="font-hand text-base leading-none text-cinnabar">
-                      {details.status} ✓
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-
-              {/* Action links */}
-              <div className="flex flex-wrap gap-2.5 pt-2">
-                {project.live && (
-                  <a
-                    href={project.live}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-cursor-color="cinnabar"
-                    onPointerEnter={(e) => hoverActionPrimary(e, true)}
-                    onPointerLeave={(e) => hoverActionPrimary(e, false)}
-                    onFocus={(e) => hoverActionPrimary(e, true)}
-                    onBlur={(e) => hoverActionPrimary(e, false)}
-                    className="inline-flex items-center gap-1.5 rounded-[3px] bg-ink px-4 py-2 font-social text-[11px] uppercase tracking-[0.12em] text-spring will-change-transform"
-                  >
-                    Live Demo <span aria-hidden="true">↗</span>
-                  </a>
-                )}
-                {project.frontEndCode && (
-                  <a
-                    href={project.frontEndCode}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-cursor-color="cobalt"
-                    onPointerEnter={(e) => hoverActionSecondary(e, true)}
-                    onPointerLeave={(e) => hoverActionSecondary(e, false)}
-                    onFocus={(e) => hoverActionSecondary(e, true)}
-                    onBlur={(e) => hoverActionSecondary(e, false)}
-                    className="inline-flex items-center gap-1.5 rounded-[3px] border border-ink/25 px-3.5 py-2 font-social text-[11px] uppercase tracking-[0.12em] text-ink will-change-transform"
-                  >
-                    Frontend <span aria-hidden="true">↗</span>
-                  </a>
-                )}
-                {project.backEndCode && (
-                  <a
-                    href={project.backEndCode}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-cursor-color="cobalt"
-                    onPointerEnter={(e) => hoverActionSecondary(e, true)}
-                    onPointerLeave={(e) => hoverActionSecondary(e, false)}
-                    onFocus={(e) => hoverActionSecondary(e, true)}
-                    onBlur={(e) => hoverActionSecondary(e, false)}
-                    className="inline-flex items-center gap-1.5 rounded-[3px] border border-ink/25 px-3.5 py-2 font-social text-[11px] uppercase tracking-[0.12em] text-ink will-change-transform"
-                  >
-                    Backend <span aria-hidden="true">↗</span>
-                  </a>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-5 font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 md:col-span-8 md:pl-4">
-              {details.overview.map((paragraph, i) => (
-                <p key={i}>{paragraph}</p>
-              ))}
-            </div>
-          </section>
-
-          {/* 3. Side-by-side "idea / plan" vs "reality / shipped UI" */}
-          <section
-            data-reveal
-            aria-label="Plan versus shipped result"
-            className="mt-16 grid grid-cols-1 gap-8 md:grid-cols-2 lg:mt-20 lg:gap-10"
-          >
-            <div className="flex flex-col gap-3">
-              <span className="-rotate-2 text-center font-hand text-[2.1rem] font-medium leading-[1.1] text-cinnabar sm:text-[2.5rem]">
-                the plan ~
-              </span>
-              <div className="flex h-full flex-col justify-between gap-5 rounded-[6px] border border-ink/10 bg-white/85 p-6 shadow-[0_14px_38px_rgba(28,27,26,0.08)] sm:p-7">
-                <div className="flex items-center justify-between border-b border-ink/10 pb-3">
-                  <span className="font-social text-[11px] uppercase tracking-[0.14em] text-ink">
-                    Engineering Brief
-                  </span>
-                  <span className="font-note text-base tracking-[0.04em] text-cinnabar">
-                    v0.1 spec *
-                  </span>
-                </div>
-                <p className="font-helvetica text-[0.98rem] leading-[1.6] text-ink/85">
-                  {details.ideaNote}
+            <div className="mx-auto w-full max-w-295 px-5 pt-16 pb-20 sm:px-8 sm:pt-22 sm:pb-24 lg:px-12 lg:pt-26 lg:pb-28">
+              {/* 1. Centered poster headline with unique per-project hand-drawn SVG shapes & cursive script accent */}
+              <header className="text-center">
+                <p className="mb-3 uppercase font-note font-bold text-base  text-cobalt sm:mb-4 sm:text-lg">
+                  case study
                 </p>
-                <ul className="flex flex-col gap-2.5 border-t border-ink/10 pt-4 font-social text-[11px] leading-[1.5] text-ink/80">
-                  {details.ideaBullets.map((bullet, i) => (
-                    <li key={i} className="flex items-start gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="mt-0.5 font-hand text-lg leading-none text-cinnabar"
-                      >
-                        →
+                <h1 className="font-impact text-[clamp(2.4rem,6.8vw,5.6rem)] uppercase leading-[1.08] tracking-[-0.015em] text-ink">
+                  <span className="relative inline-block pb-1 sm:pb-2">
+                    <LeadTitleSvg projectId={project.id} />
+                    {details.headlineLead}
+                  </span>{" "}
+                  <span className="relative inline-block px-4 py-1 sm:px-6">
+                    <span className="relative z-10 inline-block -rotate-2 font-hand text-[0.98em] font-semibold lowercase leading-[1.02] tracking-[0.01em] text-cinnabar">
+                      {details.headlineAccent}
+                    </span>
+                    <AccentTitleSvg projectId={project.id} />
+                  </span>
+                  {details.headlineTail ? (
+                    <>
+                      <br />
+                      <span className="relative mt-2 inline-block pb-1 sm:mt-3">
+                        {details.headlineTail}
+                        <TailTitleSvg projectId={project.id} />
                       </span>
-                      <span>{bullet}</span>
+                    </>
+                  ) : null}
+                </h1>
+              </header>
+
+              {/* 2. Left metadata + links | Right project overview */}
+              <section
+                aria-label="Project overview"
+                className="mt-14 grid grid-cols-1 gap-10 border-b border-ink/12 pb-14 md:grid-cols-12 md:gap-12 lg:mt-20 lg:pb-16"
+              >
+                <div className="flex min-w-0 flex-col justify-between gap-6 md:col-span-4">
+                  <div>
+                    <h2 className="font-impact text-[clamp(1.75rem,2.8vw,2.5rem)] uppercase leading-[0.95] text-ink [overflow-wrap:anywhere]">
+                      {project.name}
+                    </h2>
+                    <dl className="mt-5 flex flex-col gap-2 font-social text-[11px] uppercase tracking-[0.12em] text-ink/70">
+                      <div className="flex gap-2">
+                        <dt className="shrink-0 text-grey">Type:</dt>
+                        <dd className="min-w-0 text-ink wrap-anywhere">{project.type}</dd>
+                      </div>
+                      <div className="flex gap-2">
+                        <dt className="shrink-0 text-grey">Role:</dt>
+                        <dd className="min-w-0 text-ink [overflow-wrap:anywhere]">{details.role}</dd>
+                      </div>
+                      <div className="flex gap-2">
+                        <dt className="shrink-0 text-grey">Year:</dt>
+                        <dd className="text-ink">{details.year}</dd>
+                      </div>
+                      <div className="flex gap-2">
+                        <dt className="shrink-0 text-grey">Timeline:</dt>
+                        <dd className="min-w-0 text-ink [overflow-wrap:anywhere]">{details.timeline}</dd>
+                      </div>
+                      <div className="flex gap-2">
+                        <dt className="shrink-0 text-grey">Status:</dt>
+                        <dd className="font-hand text-base leading-none text-cinnabar">
+                          {details.status}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  {/* Action links — bespoke hand-drawn SVG hover loops, no arrows */}
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    {project.live && (
+                      <SketchActionLink
+                        href={project.live}
+                        label="Live Demo"
+                        strokeColor="#e33529"
+                        cursorColor="cinnabar"
+                        variant="primary"
+                      />
+                    )}
+                    {project.frontEndCode && (
+                      <SketchActionLink
+                        href={project.frontEndCode}
+                        label="Frontend"
+                        strokeColor="#2b52d9"
+                        cursorColor="cobalt"
+                        variant="secondary"
+                      />
+                    )}
+                    {project.backEndCode && (
+                      <SketchActionLink
+                        href={project.backEndCode}
+                        label="Backend"
+                        strokeColor="#1c1b1a"
+                        cursorColor="cobalt"
+                        variant="secondary"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex min-w-0 flex-col gap-5 font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 [overflow-wrap:anywhere] md:col-span-8 md:pl-4">
+                  {details.overview.map((paragraph, i) => (
+                    <p key={i}>{paragraph}</p>
+                  ))}
+                </div>
+              </section>
+
+              {/* 3. Side-by-side "idea / plan" vs "reality / shipped UI" */}
+              <section
+                aria-label="Plan versus shipped result"
+                className="mt-16 grid grid-cols-1 gap-8 md:grid-cols-2 md:items-start lg:mt-20 lg:gap-10"
+              >
+                <div className="flex min-w-0 flex-col gap-3">
+                  <span className="-rotate-2 text-center font-hand text-[2.1rem] font-medium leading-[1.1] text-cinnabar sm:text-[2.5rem]">
+                    the plan
+                  </span>
+                  <div className="flex min-w-0 flex-col justify-between gap-5 rounded-[6px] border border-ink/10 bg-white/85 p-6 sm:p-7">
+                    <div className="flex items-center justify-between gap-3 border-b border-ink/10 pb-3">
+                      <span className="font-social text-[11px] uppercase tracking-[0.14em] text-ink">
+                        Engineering Brief
+                      </span>
+                      <span className="shrink-0 font-note text-base tracking-[0.04em] text-cinnabar">
+                        spec
+                      </span>
+                    </div>
+                    <p className="font-helvetica text-[0.98rem] leading-[1.6] text-ink/85 [overflow-wrap:anywhere]">
+                      {details.ideaNote}
+                    </p>
+                    <ul className="flex flex-col gap-2.5 border-t border-ink/10 pt-4 font-social text-[11px] leading-[1.5] text-ink/80 [overflow-wrap:anywhere]">
+                      {details.ideaBullets.map((bullet, i) => (
+                        <li key={i} className="flex items-start gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cinnabar"
+                          />
+                          <span className="min-w-0">{bullet}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="flex min-w-0 flex-col gap-3">
+                  <span className="rotate-1 text-center font-hand text-[2.1rem] font-medium leading-[1.1] text-cinnabar sm:text-[2.5rem]">
+                    reality
+                  </span>
+                  <div className="overflow-hidden rounded-[6px] border border-ink/10 bg-[#f8f7f2]">
+                    <Image
+                      src={project.img}
+                      alt={`${project.name} shipped interface`}
+                      width={2174}
+                      height={1358}
+                      sizes="(max-width: 767px) 100vw, 560px"
+                      className="block h-auto w-full"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* 4. Asymmetric row: THE PROBLEM */}
+              <section
+                aria-label="The problem"
+                className="mt-20 grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-12 lg:mt-24"
+              >
+                <div className="min-w-0 md:col-span-4">
+                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
+                    The Problem
+                  </h2>
+                  <p className="mt-1 font-note text-base text-cinnabar">
+                    (why build this?)
+                  </p>
+                </div>
+                <div className="min-w-0 md:col-span-8 md:pl-4">
+                  <p className="font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 [overflow-wrap:anywhere]">
+                    {details.problem}
+                  </p>
+                </div>
+              </section>
+
+              {/* 5. Asymmetric row: TECH STACK */}
+              <section
+                aria-label="Tech stack"
+                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
+              >
+                <div className="min-w-0 md:col-span-4">
+                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
+                    Tech Stack
+                  </h2>
+                  <p className="mt-1 font-hand text-xl text-cobalt">
+                    tools &amp; toys
+                  </p>
+                </div>
+                <div className="flex min-w-0 flex-col gap-6 md:col-span-8 md:pl-4">
+                  {details.stackGroups.map((group) => {
+                    const featuredIdx = pickFeaturedTechIndex(
+                      project.id,
+                      group.category,
+                      group.items.length
+                    );
+
+                    return (
+                      <div
+                        key={group.category}
+                        className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-6"
+                      >
+                        <h3 className="w-36 shrink-0 font-social text-[11px] uppercase tracking-[0.12em] text-cinnabar">
+                          {group.category}
+                        </h3>
+                        <ul className="flex min-w-0 flex-wrap items-center gap-2.5">
+                          {group.items.map((item, idx) =>
+                            idx === featuredIdx ? (
+                              <HandDrawnTechBadge
+                                key={item}
+                                label={item}
+                                category={group.category}
+                              />
+                            ) : (
+                              <li
+                                key={item}
+                                className="rounded-full border border-ink/20 px-3 py-1 font-social text-[11px] tracking-[0.04em] text-ink [overflow-wrap:anywhere]"
+                              >
+                                {item}
+                              </li>
+                            )
+                          )}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* 6. Asymmetric row: ARCHITECTURE & CODE STRUCTURE */}
+              <section
+                aria-label="Architecture and decisions"
+                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
+              >
+                <div className="min-w-0 md:col-span-4">
+                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
+                    Architecture
+                  </h2>
+                  <p className="mt-1 font-note text-base text-ink/65">
+                    {"// how it fits together"}
+                  </p>
+                </div>
+                <div className="flex min-w-0 flex-col gap-8 md:col-span-8 md:pl-4">
+                  <p className="font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 [overflow-wrap:anywhere]">
+                    {details.architectureNote}
+                  </p>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    {details.architectureDecisions.map((decision) => (
+                      <div
+                        key={decision.title}
+                        className="min-w-0 rounded-[4px] border border-ink/12 bg-white/65 p-4"
+                      >
+                        <h3 className="font-impact text-lg uppercase leading-tight text-ink [overflow-wrap:anywhere]">
+                          {decision.title}
+                        </h3>
+                        <p className="mt-2 font-helvetica text-[0.9rem] leading-[1.52] text-ink/78 [overflow-wrap:anywhere]">
+                          {decision.summary}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Developer code / folder snippet block */}
+                  <div
+                    data-cursor-color="marigold"
+                    className="min-w-0 overflow-hidden rounded-[6px] border border-ink/15 bg-ink text-spring"
+                  >
+                    <div className="flex items-center justify-between gap-3 border-b border-spring/12 px-4 py-2.5">
+                      <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
+                        <span className="h-2.5 w-2.5 rounded-full bg-cinnabar" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-marigold" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-sail" />
+                      </div>
+                      <span className="min-w-0 font-social text-[10px] tracking-[0.08em] text-spring/70 [overflow-wrap:anywhere]">
+                        {details.codeSnippetTitle}
+                      </span>
+                    </div>
+                    <pre className="overflow-x-auto p-5 font-social text-[12px] leading-[1.65] text-spring/92 sm:p-6 sm:text-[13px]">
+                      <code>{details.codeSnippet}</code>
+                    </pre>
+                  </div>
+                </div>
+              </section>
+
+              {/* 7. Asymmetric row: KEY FEATURES */}
+              <section
+                aria-label="Key features"
+                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
+              >
+                <div className="min-w-0 md:col-span-4">
+                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
+                    Key Features
+                  </h2>
+                  <p className="mt-1 font-hand text-xl text-cinnabar">
+                    what shipped
+                  </p>
+                </div>
+                <ol className="flex min-w-0 flex-col divide-y divide-ink/12 md:col-span-8 md:pl-4">
+                  {details.features.map((feat, idx) => (
+                    <li
+                      key={feat.title}
+                      className="flex min-w-0 flex-col gap-1.5 py-5 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:gap-6"
+                    >
+                      <span className="w-8 shrink-0 font-social text-[11px] text-cinnabar">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-impact text-[clamp(1.2rem,2vw,1.5rem)] uppercase leading-tight text-ink [overflow-wrap:anywhere]">
+                          {feat.title}
+                        </h3>
+                        <p className="mt-1.5 font-helvetica text-[0.98rem] leading-[1.6] text-ink/80 [overflow-wrap:anywhere]">
+                          {feat.description}
+                        </p>
+                      </div>
                     </li>
                   ))}
-                </ul>
-              </div>
-            </div>
+                </ol>
+              </section>
 
-            <div className="flex flex-col gap-3">
-              <span className="rotate-1 text-center font-hand text-[2.1rem] font-medium leading-[1.1] text-cinnabar sm:text-[2.5rem]">
-                reality :)
-              </span>
-              <div className="relative flex h-full min-h-[260px] flex-col justify-center overflow-hidden rounded-[6px] border border-ink/10 bg-ink shadow-[0_14px_38px_rgba(28,27,26,0.12)]">
-                <div className="relative aspect-[16/10] w-full">
-                  <Image
-                    src={project.img}
-                    alt={`${project.name} shipped interface`}
-                    fill
-                    sizes="(max-width: 767px) 100vw, 560px"
-                    className="object-cover"
-                  />
+              {/* 8. Asymmetric row: CHALLENGES & SOLUTIONS */}
+              <section
+                aria-label="Challenges and solutions"
+                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
+              >
+                <div className="min-w-0 md:col-span-4">
+                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
+                    Challenges &amp; Fixes
+                  </h2>
+                  <p className="mt-1 font-note text-base text-cobalt">
+                    bugs &amp; breakthroughs
+                  </p>
                 </div>
-              </div>
-            </div>
-          </section>
+                <div className="flex min-w-0 flex-col gap-6 md:col-span-8 md:pl-4">
+                  {details.challenges.map((entry, idx) => (
+                    <div
+                      key={idx}
+                      className="grid min-w-0 grid-cols-1 gap-4 rounded-[4px] border border-ink/12 bg-white/60 p-5 sm:grid-cols-2 sm:gap-6 sm:p-6"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-hand text-xl font-medium text-cinnabar">
+                          challenge {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <p className="mt-2 font-helvetica text-[0.96rem] leading-[1.58] text-ink/88 [overflow-wrap:anywhere]">
+                          {entry.challenge}
+                        </p>
+                      </div>
+                      <div className="min-w-0 border-t border-ink/10 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
+                        <span className="font-hand text-xl font-medium text-cobalt">
+                          how i solved it
+                        </span>
+                        <p className="mt-2 font-helvetica text-[0.96rem] leading-[1.58] text-ink/88 [overflow-wrap:anywhere]">
+                          {entry.solution}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
 
-          {/* 4. Asymmetric row: THE PROBLEM */}
-          <section
-            data-reveal
-            aria-label="The problem"
-            className="mt-20 grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-12 lg:mt-24"
-          >
-            <div className="md:col-span-4">
-              <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                The Problem
-              </h2>
-              <p className="mt-1 font-note text-base text-cinnabar">
-                (why build this?)
-              </p>
-            </div>
-            <div className="md:col-span-8 md:pl-4">
-              <p className="font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90">
-                {details.problem}
-              </p>
-            </div>
-          </section>
+              {/* 9. Performance & Impact metrics strip */}
+              <section
+                data-impact-section
+                aria-label="Performance and impact metrics"
+                className="mt-20 grid grid-cols-1 gap-6 border-y border-ink/15 py-10 md:grid-cols-12 md:gap-12 lg:mt-24 lg:py-12"
+              >
+                <div className="min-w-0 md:col-span-4">
+                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
+                    Impact
+                  </h2>
+                  <p className="mt-1 font-hand text-xl text-cinnabar">
+                    measured numbers
+                  </p>
+                </div>
+                <div className="grid min-w-0 grid-cols-2 gap-6 sm:grid-cols-4 md:col-span-8 md:pl-4">
+                  {details.metrics.map((metric, idx) => (
+                    <div key={metric.label} className="flex min-w-0 flex-col gap-1">
+                      <MetricOdometer value={metric.value} metricIdx={idx} />
+                      <span className="mt-1 font-social text-[11px] uppercase tracking-[0.12em] text-ink [overflow-wrap:anywhere]">
+                        {metric.label}
+                      </span>
+                      <span className="font-note text-sm text-grey [overflow-wrap:anywhere]">
+                        {metric.note}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
 
-          {/* 5. Asymmetric row: TECH STACK */}
-          <section
-            data-reveal
-            aria-label="Tech stack"
-            className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
-          >
-            <div className="md:col-span-4">
-              <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                Tech Stack
-              </h2>
-              <p className="mt-1 font-hand text-xl text-cobalt">
-                tools &amp; toys ✦
-              </p>
-            </div>
-            <div className="flex flex-col gap-6 md:col-span-8 md:pl-4">
-              {details.stackGroups.map((group) => (
-                <div
-                  key={group.category}
-                  className="flex flex-col gap-2.5 sm:flex-row sm:items-baseline sm:gap-6"
+              {/* 10. Editorial Preview Gallery — natural aspect ratios with object-contain so full images always show */}
+              <section
+                aria-label="Project gallery"
+                className="mt-20 lg:mt-24"
+              >
+                <div className="mb-6 flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-4">
+                  <h2 className="shrink-0 font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
+                    Gallery
+                  </h2>
+                  <p className="min-w-0 font-social text-[11px] uppercase tracking-[0.12em] text-grey [overflow-wrap:anywhere]">
+                    {details.galleryCaption}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-6">
+                  {/* Featured full-width primary view hugging the image's natural aspect ratio */}
+                  {details.gallery[0] && (
+                    <figure className="min-w-0">
+                      <div className="overflow-hidden rounded-[6px] border border-ink/12 bg-[#f8f7f2]">
+                        <Image
+                          src={details.gallery[0].src}
+                          alt={details.gallery[0].alt}
+                          width={2174}
+                          height={1358}
+                          sizes="(max-width: 1180px) 100vw, 1100px"
+                          className="block h-auto w-full"
+                        />
+                      </div>
+                      <figcaption className="mt-2.5 font-social text-[10px] uppercase tracking-[0.1em] text-ink/70 [overflow-wrap:anywhere]">
+                        {details.gallery[0].caption}
+                      </figcaption>
+                    </figure>
+                  )}
+
+                  {/* Two side-by-side 16:10 feature shots */}
+                  {(details.gallery[1] || details.gallery[2]) && (
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                      {details.gallery[1] && (
+                        <figure className="min-w-0">
+                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px] border border-ink/12 bg-[#f8f7f2]">
+                            <Image
+                              src={details.gallery[1].src}
+                              alt={details.gallery[1].alt}
+                              fill
+                              sizes="(max-width: 767px) 100vw, 540px"
+                              className="object-contain"
+                            />
+                          </div>
+                          <figcaption className="mt-2.5 font-social text-[10px] uppercase tracking-[0.1em] text-ink/70 [overflow-wrap:anywhere]">
+                            {details.gallery[1].caption}
+                          </figcaption>
+                        </figure>
+                      )}
+
+                      {details.gallery[2] && (
+                        <figure className="min-w-0">
+                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px] border border-ink/12 bg-[#f8f7f2]">
+                            <Image
+                              src={details.gallery[2].src}
+                              alt={details.gallery[2].alt}
+                              fill
+                              sizes="(max-width: 767px) 100vw, 540px"
+                              className="object-contain"
+                            />
+                          </div>
+                          <figcaption className="mt-2.5 font-social text-[10px] uppercase tracking-[0.1em] text-ink/70 [overflow-wrap:anywhere]">
+                            {details.gallery[2].caption}
+                          </figcaption>
+                        </figure>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Wide bottom showcase matching captured 1920x900 ratio */}
+                  {details.gallery[3] && (
+                    <figure className="min-w-0">
+                      <div className="relative aspect-[32/15] w-full overflow-hidden rounded-[6px] border border-ink/12 bg-[#f8f7f2]">
+                        <Image
+                          src={details.gallery[3].src}
+                          alt={details.gallery[3].alt}
+                          fill
+                          sizes="(max-width: 1180px) 100vw, 1100px"
+                          className="object-contain"
+                        />
+                      </div>
+                      <figcaption className="mt-2.5 font-social text-[10px] uppercase tracking-[0.1em] text-ink/70 [overflow-wrap:anywhere]">
+                        {details.gallery[3].caption}
+                      </figcaption>
+                    </figure>
+                  )}
+                </div>
+              </section>
+
+              {/* 11. Asymmetric row: WHAT I LEARNT */}
+              <section
+                aria-label="What I learnt"
+                className="mt-20 grid grid-cols-1 gap-4 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
+              >
+                <div className="min-w-0 md:col-span-4">
+                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
+                    What I Learnt
+                  </h2>
+                  <p className="mt-1 font-hand text-xl text-cinnabar">
+                    honest notes
+                  </p>
+                </div>
+                <div className="flex min-w-0 flex-col gap-5 font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 [overflow-wrap:anywhere] md:col-span-8 md:pl-4">
+                  {details.learnings.map((paragraph, i) => (
+                    <p key={i}>{paragraph}</p>
+                  ))}
+                </div>
+              </section>
+
+              {/* 12. Next project CTA — hand-drawn SVG underline hover, no arrow */}
+              <section
+                aria-label="Next project"
+                className="mt-20 border-t border-ink/15 pt-12 lg:mt-28 lg:pt-16"
+              >
+                <Link
+                  href={`/projects/${nextProject.id}`}
+                  onClick={() => playUiSound("navClick")}
+                  onPointerEnter={(e) => hoverNextProject(e, true)}
+                  onPointerLeave={(e) => hoverNextProject(e, false)}
+                  onFocus={(e) => hoverNextProject(e, true)}
+                  onBlur={(e) => hoverNextProject(e, false)}
+                  data-custom-sound
+                  data-cursor-color="cinnabar"
+                  data-cursor-label="NEXT"
+                  data-cursor-variant="wave"
+                  data-cursor-bg="none"
+                  className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center"
                 >
-                  <h3 className="w-36 shrink-0 font-social text-[11px] uppercase tracking-[0.12em] text-cinnabar">
-                    {group.category}
-                  </h3>
-                  <ul className="flex flex-wrap gap-2">
-                    {group.items.map((item) => (
-                      <li
-                        key={item}
-                        className="rounded-full border border-ink/20 px-3 py-1 font-social text-[11px] tracking-[0.04em] text-ink"
+                  <div className="min-w-0">
+                    <span className="font-hand text-2xl text-cinnabar sm:text-3xl">
+                      up next
+                    </span>
+                    <p
+                      data-next-title
+                      className="relative mt-2 inline-block pb-2 font-impact text-[clamp(2.2rem,5.2vw,4.4rem)] uppercase leading-[0.94] text-ink [overflow-wrap:anywhere]"
+                    >
+                      {nextProject.name}
+                      <svg
+                        viewBox="0 0 320 20"
+                        fill="none"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 -bottom-1 h-4 w-full overflow-visible"
                       >
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
+                        <path
+                          data-next-svg-line
+                          d="M4 12 C 74 5, 198 18, 316 8"
+                          stroke="#e33529"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </p>
+                  </div>
 
-          {/* 6. Asymmetric row: ARCHITECTURE & CODE STRUCTURE */}
-          <section
-            data-reveal
-            aria-label="Architecture and decisions"
-            className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
-          >
-            <div className="md:col-span-4">
-              <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                Architecture
-              </h2>
-              <p className="mt-1 font-note text-base text-ink/65">
-                {"// how it fits together"}
-              </p>
-            </div>
-            <div className="flex flex-col gap-8 md:col-span-8 md:pl-4">
-              <p className="font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90">
-                {details.architectureNote}
-              </p>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {details.architectureDecisions.map((decision) => (
                   <div
-                    key={decision.title}
-                    className="rounded-[4px] border border-ink/12 bg-white/65 p-4"
+                    data-next-img
+                    className="w-full shrink-0 overflow-hidden rounded-[4px] border border-ink/12 bg-[#f8f7f2] sm:w-56 md:w-64 lg:w-72"
                   >
-                    <h3 className="font-impact text-lg uppercase leading-tight text-ink">
-                      {decision.title}
-                    </h3>
-                    <p className="mt-2 font-helvetica text-[0.9rem] leading-[1.52] text-ink/78">
-                      {decision.summary}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Developer code / folder snippet block */}
-              <div
-                data-cursor-color="marigold"
-                className="overflow-hidden rounded-[6px] border border-ink/15 bg-ink text-spring shadow-[0_18px_46px_rgba(28,27,26,0.16)]"
-              >
-                <div className="flex items-center justify-between border-b border-spring/12 px-4 py-2.5">
-                  <div className="flex items-center gap-1.5" aria-hidden="true">
-                    <span className="h-2.5 w-2.5 rounded-full bg-cinnabar" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-marigold" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-sail" />
-                  </div>
-                  <span className="font-social text-[10px] tracking-[0.08em] text-spring/70">
-                    {details.codeSnippetTitle}
-                  </span>
-                </div>
-                <pre className="overflow-x-auto p-5 font-social text-[12px] leading-[1.65] text-spring/92 sm:p-6 sm:text-[13px]">
-                  <code>{details.codeSnippet}</code>
-                </pre>
-              </div>
-            </div>
-          </section>
-
-          {/* 7. Asymmetric row: KEY FEATURES */}
-          <section
-            data-reveal
-            aria-label="Key features"
-            className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
-          >
-            <div className="md:col-span-4">
-              <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                Key Features
-              </h2>
-              <p className="mt-1 font-hand text-xl text-cinnabar">
-                the good stuff ↓
-              </p>
-            </div>
-            <ol className="flex flex-col divide-y divide-ink/12 md:col-span-8 md:pl-4">
-              {details.features.map((feat, idx) => (
-                <li
-                  key={feat.title}
-                  className="flex flex-col gap-1.5 py-5 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:gap-6"
-                >
-                  <span className="w-8 shrink-0 font-social text-[11px] text-cinnabar">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-                  <div className="flex-1">
-                    <h3 className="font-impact text-[clamp(1.2rem,2vw,1.5rem)] uppercase leading-tight text-ink">
-                      {feat.title}
-                    </h3>
-                    <p className="mt-1.5 font-helvetica text-[0.98rem] leading-[1.6] text-ink/80">
-                      {feat.description}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          {/* 8. Asymmetric row: CHALLENGES & SOLUTIONS */}
-          <section
-            data-reveal
-            aria-label="Challenges and solutions"
-            className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
-          >
-            <div className="md:col-span-4">
-              <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                Challenges &amp; Fixes
-              </h2>
-              <p className="mt-1 font-note text-base text-cobalt">
-                bugs &amp; breakthroughs!
-              </p>
-            </div>
-            <div className="flex flex-col gap-6 md:col-span-8 md:pl-4">
-              {details.challenges.map((entry, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-1 gap-4 rounded-[4px] border border-ink/12 bg-white/60 p-5 sm:grid-cols-2 sm:gap-6 sm:p-6"
-                >
-                  <div>
-                    <span className="font-hand text-xl font-medium text-cinnabar">
-                      challenge {String(idx + 1).padStart(2, "0")} ~
-                    </span>
-                    <p className="mt-2 font-helvetica text-[0.96rem] leading-[1.58] text-ink/88">
-                      {entry.challenge}
-                    </p>
-                  </div>
-                  <div className="border-t border-ink/10 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
-                    <span className="font-hand text-xl font-medium text-cobalt">
-                      how i solved it ✓
-                    </span>
-                    <p className="mt-2 font-helvetica text-[0.96rem] leading-[1.58] text-ink/88">
-                      {entry.solution}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* 9. Performance & Impact metrics strip */}
-          <section
-            data-reveal
-            data-impact-section
-            aria-label="Performance and impact metrics"
-            className="mt-20 grid grid-cols-1 gap-6 border-y border-ink/15 py-10 md:grid-cols-12 md:gap-12 lg:mt-24 lg:py-12"
-          >
-            <div className="md:col-span-4">
-              <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                Impact
-              </h2>
-              <p className="mt-1 font-hand text-xl text-cinnabar">
-                numbers &amp; vibes
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 md:col-span-8 md:pl-4">
-              {details.metrics.map((metric, idx) => (
-                <div key={metric.label} className="flex flex-col gap-1">
-                  <MetricOdometer value={metric.value} metricIdx={idx} />
-                  <span className="mt-1 font-social text-[11px] uppercase tracking-[0.12em] text-ink">
-                    {metric.label}
-                  </span>
-                  <span className="font-note text-sm text-grey">
-                    {metric.note}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* 10. Editorial Bento Preview Gallery (swap dummy shots later) */}
-          <section
-            data-reveal
-            aria-label="Project gallery"
-            className="mt-20 lg:mt-24"
-          >
-            <div className="mb-6 flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-4">
-              <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                Gallery
-              </h2>
-              <p className="font-social text-[11px] uppercase tracking-[0.12em] text-grey">
-                {details.galleryCaption}
-              </p>
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:grid-rows-[210px_210px] lg:grid-rows-[240px_240px]">
-              {/* Tall / featured left tile */}
-              {details.gallery[0] && (
-                <figure className="relative overflow-hidden rounded-[6px] border border-ink/10 bg-ink shadow-[0_14px_34px_rgba(28,27,26,0.12)] md:col-span-5 md:row-span-2">
-                  <div className="relative aspect-[16/10] w-full md:aspect-auto md:h-full">
                     <Image
-                      src={details.gallery[0].src}
-                      alt={details.gallery[0].alt}
-                      fill
-                      sizes="(max-width: 767px) 100vw, 480px"
-                      className="object-cover"
+                      src={nextProject.img}
+                      alt={nextProject.name}
+                      width={2174}
+                      height={1358}
+                      sizes="(max-width: 639px) 100vw, 288px"
+                      className="block h-auto w-full will-change-transform"
                     />
                   </div>
-                  <figcaption className="absolute bottom-3 left-3 rounded-[2px] bg-spring/92 px-2.5 py-1 font-social text-[10px] uppercase tracking-[0.08em] text-ink">
-                    {details.gallery[0].caption}
-                  </figcaption>
-                </figure>
-              )}
-
-              {/* Two top-right tiles */}
-              {details.gallery[1] && (
-                <figure className="relative overflow-hidden rounded-[6px] border border-ink/10 bg-ink shadow-[0_14px_34px_rgba(28,27,26,0.1)] md:col-span-4">
-                  <div className="relative aspect-[16/10] w-full md:aspect-auto md:h-full">
-                    <Image
-                      src={details.gallery[1].src}
-                      alt={details.gallery[1].alt}
-                      fill
-                      sizes="(max-width: 767px) 100vw, 380px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <figcaption className="absolute bottom-3 left-3 rounded-[2px] bg-ink/85 px-2.5 py-1 font-social text-[10px] uppercase tracking-[0.08em] text-spring">
-                    {details.gallery[1].caption}
-                  </figcaption>
-                </figure>
-              )}
-
-              {details.gallery[2] && (
-                <figure className="relative overflow-hidden rounded-[6px] border border-ink/10 bg-ink shadow-[0_14px_34px_rgba(28,27,26,0.1)] md:col-span-3">
-                  <div className="relative aspect-[16/10] w-full md:aspect-auto md:h-full">
-                    <Image
-                      src={details.gallery[2].src}
-                      alt={details.gallery[2].alt}
-                      fill
-                      sizes="(max-width: 767px) 100vw, 300px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <figcaption className="absolute bottom-3 left-3 rounded-[2px] bg-ink/85 px-2.5 py-1 font-social text-[10px] uppercase tracking-[0.08em] text-spring">
-                    {details.gallery[2].caption}
-                  </figcaption>
-                </figure>
-              )}
-
-              {/* Wide bottom-right tile */}
-              {details.gallery[3] && (
-                <figure className="relative overflow-hidden rounded-[6px] border border-ink/10 bg-ink shadow-[0_14px_34px_rgba(28,27,26,0.1)] md:col-span-7">
-                  <div className="relative aspect-[16/9] w-full md:aspect-auto md:h-full">
-                    <Image
-                      src={details.gallery[3].src}
-                      alt={details.gallery[3].alt}
-                      fill
-                      sizes="(max-width: 767px) 100vw, 680px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <figcaption className="absolute bottom-3 left-3 rounded-[2px] bg-spring/92 px-2.5 py-1 font-social text-[10px] uppercase tracking-[0.08em] text-ink">
-                    {details.gallery[3].caption}
-                  </figcaption>
-                </figure>
-              )}
+                </Link>
+              </section>
             </div>
-          </section>
 
-          {/* 11. Asymmetric row: WHAT I LEARNT */}
-          <section
-            data-reveal
-            aria-label="What I learnt"
-            className="mt-20 grid grid-cols-1 gap-4 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
-          >
-            <div className="md:col-span-4">
-              <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                What I Learnt
-              </h2>
-              <p className="mt-1 font-hand text-xl text-cinnabar">
-                p.s. honest notes :)
-              </p>
-            </div>
-            <div className="flex flex-col gap-5 font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 md:col-span-8 md:pl-4">
-              {details.learnings.map((paragraph, i) => (
-                <p key={i}>{paragraph}</p>
-              ))}
-            </div>
-          </section>
-
-          {/* 12. Next project CTA */}
-          <section
-            data-reveal
-            aria-label="Next project"
-            className="mt-20 border-t border-ink/15 pt-12 lg:mt-28 lg:pt-16"
-          >
-            <Link
-              href={`/projects/${nextProject.id}`}
-              onClick={() => playUiSound("navClick")}
-              onPointerEnter={(e) => hoverNextProject(e, true)}
-              onPointerLeave={(e) => hoverNextProject(e, false)}
-              onFocus={(e) => hoverNextProject(e, true)}
-              onBlur={(e) => hoverNextProject(e, false)}
-              data-custom-sound
-              data-cursor-color="cinnabar"
-              data-cursor-label="NEXT"
-              data-cursor-variant="wave"
-              data-cursor-bg="none"
-              className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center"
-            >
-              <div>
-                <span className="font-hand text-2xl text-cinnabar sm:text-3xl">
-                  up next ~
-                </span>
-                <p
-                  data-next-title
-                  className="mt-2 font-impact text-[clamp(2.2rem,5.2vw,4.4rem)] uppercase leading-[0.94] text-ink"
-                >
-                  {nextProject.name}
-                  <span
-                    data-next-arrow
-                    aria-hidden="true"
-                    className="ml-3 inline-block text-cinnabar will-change-transform"
-                  >
-                    →
-                  </span>
-                </p>
-                <span className="mt-2 block font-social text-[11px] uppercase tracking-[0.12em] text-ink/65">
-                  {nextProject.type}
-                </span>
-              </div>
-
-              <div
-                data-next-img
-                className="relative aspect-[16/10] w-full overflow-hidden rounded-[4px] border border-ink/12 bg-ink shadow-[0_14px_34px_rgba(28,27,26,0.14)] sm:w-56 md:w-64 lg:w-72"
-              >
-                <Image
-                  src={nextProject.img}
-                  alt={nextProject.name}
-                  fill
-                  sizes="(max-width: 639px) 100vw, 288px"
-                  className="object-cover will-change-transform"
-                />
-              </div>
-            </Link>
-          </section>
-        </div>
-
-        <Footer isSubPage />
+            <Footer isSubPage />
           </main>
         </div>
         <FooterRevealSpacer />

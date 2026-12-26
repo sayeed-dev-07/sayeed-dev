@@ -93,6 +93,13 @@ const CARD_PRESENTATIONS: CardPresentation[] = [
     placementClass: "sm:mt-12 lg:col-span-6 lg:col-start-7 lg:mt-20",
     parallaxY: 24,
   },
+  {
+    cursorColor: "cobalt",
+    overlayClass: "bg-ink/12 group-hover:bg-cobalt/15",
+    captionClass: "bg-spring/95 text-ink",
+    placementClass: "sm:mt-0 lg:col-span-6 lg:col-start-4 lg:mt-12",
+    parallaxY: -18,
+  },
 ];
 
 interface DeckSlot {
@@ -120,6 +127,8 @@ const DECK_SLOTS: DeckSlot[] = [
   { baseZ: 2, tilt: -2.8, offsetY: -18, spreadXFrom: 38, fanRotFrom: -4 },
   { baseZ: 3, tilt: 1.6, offsetY: 30, spreadXFrom: -38, fanRotFrom: 3.5 },
   { baseZ: 4, tilt: -2.4, offsetY: -8, spreadXFrom: -115, fanRotFrom: -5 },
+  // Solo card fallback (9th project centered cleanly without side offset)
+  { baseZ: 1, tilt: -1.4, offsetY: 0, spreadXFrom: 0, fanRotFrom: 0 },
 ];
 
 const PROJECTS: ProjectCardItem[] = (projectsData as RawProject[]).map(
@@ -231,7 +240,6 @@ export default function ProjectsSection() {
   const crownPathRefs = useRef<(SVGPathElement | null)[]>([]);
 
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
-  const captionRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const parallaxRefs = useRef<(HTMLDivElement | null)[]>([]);
   const deckRowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const cardsEndRef = useRef<HTMLDivElement>(null);
@@ -271,9 +279,6 @@ export default function ProjectsSection() {
           const cards = cardRefs.current.filter(
             (el): el is HTMLElement => el !== null
           );
-          const captions = captionRefs.current.filter(
-            (el): el is HTMLSpanElement => el !== null
-          );
           const outerRows = outerRowRefs.current.filter(
             (el): el is HTMLDivElement => el !== null
           );
@@ -307,7 +312,7 @@ export default function ProjectsSection() {
             if (scrollHintRef.current) {
               gsap.set(scrollHintRef.current, { opacity: 0 });
             }
-            gsap.set([...cards, ...captions], { opacity: 1, y: 0 });
+            gsap.set(cards, { opacity: 1, y: 0 });
             return;
           }
 
@@ -818,7 +823,6 @@ export default function ProjectsSection() {
           if (isDesktop) {
             // Desktop non-touch: cards start stacked in the center and fan out on scroll into 4-card overlapping decks
             gsap.set(cards, { opacity: 1, y: 0, clearProps: "transform" });
-            gsap.set(captions, { opacity: 1, y: 0, clearProps: "transform" });
 
             DECK_ROWS.forEach((rowItems, rowIdx) => {
               const rowEl = deckRowRefs.current[rowIdx];
@@ -873,13 +877,9 @@ export default function ProjectsSection() {
             // Touch / compact: keep smooth GPU translate + opacity reveal for stacked vertical cards
             PROJECTS.forEach((_, idx) => {
               const card = cardRefs.current[idx];
-              const caption = captionRefs.current[idx];
               if (!card) return;
 
               gsap.set(card, { opacity: 0, y: 48, force3D: true });
-              if (caption) {
-                gsap.set(caption, { opacity: 0, y: 12, force3D: true });
-              }
 
               const cardTl = gsap.timeline({
                 scrollTrigger: {
@@ -901,20 +901,6 @@ export default function ProjectsSection() {
                 },
                 0
               );
-
-              if (caption) {
-                cardTl.to(
-                  caption,
-                  {
-                    opacity: 1,
-                    y: 0,
-                    duration: 0.56,
-                    ease: "power3.out",
-                    force3D: true,
-                  },
-                  0.35
-                );
-              }
             });
           }
         }
@@ -1283,7 +1269,7 @@ export default function ProjectsSection() {
                         data-cursor-color={project.cursorColor}
                         data-cursor-text-shadow="true"
                         data-custom-sound
-                        aria-label={`Open ${project.name} — ${project.type} (${project.projectType})`}
+                        aria-label={`Open ${project.name}`}
                         className="projects-card-frame flex w-full flex-col gap-3 text-left active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-6 focus-visible:outline-cinnabar"
                       >
                         <div className="relative w-full overflow-hidden rounded-[2px] bg-ink shadow-[0_10px_24px_rgba(28,27,26,0.12)]">
@@ -1304,36 +1290,17 @@ export default function ProjectsSection() {
                           {/* Always-visible OPEN cue on touch/click devices (no hover cursor available) */}
                           <span
                             aria-hidden="true"
-                            className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-ink/90 px-3 py-1.5 font-social text-[10px] leading-none uppercase tracking-[0.16em] text-spring [@media(hover:hover)_and_(pointer:fine)]:hidden"
+                            className="absolute top-3 right-3 inline-flex items-center rounded-full bg-ink/90 px-3 py-1.5 font-social text-[10px] leading-none uppercase tracking-[0.16em] text-spring [@media(hover:hover)_and_(pointer:fine)]:hidden"
                           >
-                            Open ↗
-                          </span>
-
-                          {/* Project type caption badge — no numbers */}
-                          <span
-                            ref={(el) => {
-                              captionRefs.current[idx] = el;
-                            }}
-                            className={`absolute bottom-3 left-3 max-w-[85%] px-2.5 py-1.5 font-social text-[10px] leading-snug tracking-[0.04em] transition-transform duration-300 ease-out group-hover:translate-x-1 sm:bottom-4 sm:left-4 sm:px-3 sm:text-[11px] lg:bottom-3.5 lg:left-3.5 lg:px-2.5 lg:py-1 lg:text-[11px] ${project.captionClass}`}
-                          >
-                            {project.type}
+                            Open
                           </span>
                         </div>
 
-                        {/* Clean card title bar directly underneath the frame */}
-                        <div className="flex items-baseline justify-between gap-3 px-0.5 pt-0.5 sm:gap-4 sm:pt-1">
+                        {/* Clean card title directly underneath the frame */}
+                        <div className="px-0.5 pt-0.5 sm:pt-1">
                           <h3 className="font-impact text-[clamp(1.35rem,2.1vw,1.95rem)] leading-[0.94] uppercase tracking-tight text-ink transition-colors duration-300 group-hover:text-cinnabar">
                             {project.name}
                           </h3>
-                          <div className="flex shrink-0 items-center gap-1.5 font-social text-[10px] uppercase tracking-[0.14em] text-ink/60 sm:gap-2">
-                            <span>{project.projectType}</span>
-                            <span
-                              aria-hidden="true"
-                              className="text-sm leading-none text-cinnabar transition-transform duration-300 ease-out group-hover:translate-x-1 group-hover:-translate-y-1"
-                            >
-                              ↗
-                            </span>
-                          </div>
                         </div>
                       </Link>
                     </article>
