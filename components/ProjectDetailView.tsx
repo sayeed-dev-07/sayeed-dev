@@ -159,16 +159,19 @@ function SketchActionLink({
       return;
     }
 
-    gsap.killTweensOf([loop, line]);
+    gsap.killTweensOf(loop);
+    gsap.killTweensOf(line);
     gsap.to(loop, {
       drawSVG: entering ? "0% 100%" : "0% 0%",
       duration: entering ? 0.42 : 0.24,
       ease: entering ? "power2.out" : "power2.in",
+      overwrite: true,
     });
     gsap.to(line, {
       drawSVG: entering ? "0% 0%" : "0% 100%",
       duration: entering ? 0.22 : 0.3,
       ease: entering ? "power2.in" : "power2.out",
+      overwrite: true,
     });
   };
 
@@ -176,7 +179,8 @@ function SketchActionLink({
     const loop = loopRef.current;
     const line = lineRef.current;
     if (!loop || !line) return;
-    gsap.killTweensOf([loop, line]);
+    gsap.killTweensOf(loop);
+    gsap.killTweensOf(line);
     gsap.set(loop, { drawSVG: "0% 0%" });
     gsap.set(line, { drawSVG: "0% 100%" });
   };
@@ -191,6 +195,7 @@ function SketchActionLink({
     return () => {
       window.removeEventListener("blur", resetInstant);
       document.removeEventListener("visibilitychange", onVisibility);
+      resetInstant();
     };
   }, []);
 
@@ -202,6 +207,7 @@ function SketchActionLink({
       data-cursor-color={cursorColor}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
+      onPointerCancel={() => setHovered(false)}
       onFocus={(e) => {
         if (e.currentTarget.matches(":focus-visible")) setHovered(true);
       }}
@@ -210,7 +216,7 @@ function SketchActionLink({
         resetInstant();
         e.currentTarget.blur();
       }}
-      className={`relative inline-flex items-center justify-center px-4 py-2 font-social text-[11px] uppercase tracking-[0.14em] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cinnabar ${variant === "primary"
+      className={`relative inline-flex items-center justify-center px-4.5 py-2.5 font-social text-[13px] uppercase transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cinnabar sm:text-[14px] ${variant === "primary"
         ? "text-cinnabar hover:text-ink"
         : "text-ink hover:text-cobalt"
         }`}
@@ -280,9 +286,13 @@ export default function ProjectDetailView({
     ).matches;
 
     if (reduced) {
+      gsap.killTweensOf(pathEl);
+      gsap.killTweensOf(cutoutEl);
       gsap.set(pathEl, {
         attr: { d: toCloud ? CLOUD_OUTER_PATH : BACK_ARROW_PATH },
         fill: toCloud ? "#e33529" : "#1c1b1a",
+        scale: 1,
+        svgOrigin: "50 50",
       });
       gsap.set(cutoutEl, {
         attr: { d: toCloud ? CLOUD_INNER_PATH : CUTOUT_SEED_PATH },
@@ -291,14 +301,16 @@ export default function ProjectDetailView({
       return;
     }
 
-    gsap.killTweensOf([pathEl, cutoutEl]);
+    gsap.killTweensOf(pathEl);
+    gsap.killTweensOf(cutoutEl);
     gsap.to(pathEl, {
       morphSVG: toCloud ? CLOUD_OUTER_PATH : BACK_ARROW_PATH,
       fill: toCloud ? "#e33529" : "#1c1b1a",
       scale: toCloud ? 1.06 : 1,
-      transformOrigin: "50% 50%",
+      svgOrigin: "50 50",
       duration: toCloud ? 0.44 : 0.34,
       ease: toCloud ? "back.out(1.4)" : "power2.inOut",
+      overwrite: true,
     });
     gsap.to(cutoutEl, {
       morphSVG: toCloud ? CLOUD_INNER_PATH : CUTOUT_SEED_PATH,
@@ -306,6 +318,7 @@ export default function ProjectDetailView({
       duration: toCloud ? 0.42 : 0.24,
       delay: toCloud ? 0.04 : 0,
       ease: toCloud ? "power3.out" : "power2.in",
+      overwrite: true,
     });
   };
 
@@ -352,11 +365,12 @@ export default function ProjectDetailView({
       });
     }
     if (line) {
+      gsap.killTweensOf(line);
       gsap.to(line, {
         drawSVG: entering ? "0% 100%" : "0% 0%",
         duration: entering ? 0.36 : 0.22,
         ease: entering ? "power2.out" : "power2.in",
-        overwrite: "auto",
+        overwrite: true,
       });
     }
     if (img) {
@@ -566,7 +580,10 @@ export default function ProjectDetailView({
           onClick={() => playUiSound("navClick")}
           onPointerEnter={() => morphBackToCloud(true)}
           onPointerLeave={() => morphBackToCloud(false)}
-          onFocus={() => morphBackToCloud(true)}
+          onPointerCancel={() => morphBackToCloud(false)}
+          onFocus={(e) => {
+            if (e.currentTarget.matches(":focus-visible")) morphBackToCloud(true);
+          }}
           onBlur={() => morphBackToCloud(false)}
           data-custom-sound
           data-cursor-color="cinnabar"
@@ -649,15 +666,15 @@ export default function ProjectDetailView({
               {/* 1. Centered poster headline with unique per-project hand-drawn SVG shapes & cursive script accent */}
               <header className="text-center">
                 <p className="mb-3 uppercase font-note font-bold text-base  text-cobalt sm:mb-4 sm:text-lg">
-                  case study
+                  project notes
                 </p>
-                <h1 className="font-impact text-[clamp(2.4rem,6.8vw,5.6rem)] uppercase leading-[1.08] tracking-[-0.015em] text-ink">
+                <h1 className="font-impact text-[clamp(2.4rem,6.8vw,5.6rem)] uppercase leading-[1.08] text-ink">
                   <span className="relative inline-block pb-1 sm:pb-2">
                     <LeadTitleSvg projectId={project.id} />
                     {details.headlineLead}
                   </span>{" "}
                   <span className="relative inline-block px-4 py-1 sm:px-6">
-                    <span className="relative z-10 inline-block -rotate-2 font-hand text-[0.98em] font-semibold lowercase leading-[1.02] tracking-[0.01em] text-cinnabar">
+                    <span className="relative z-10 inline-block -rotate-2 font-hand text-[0.98em] font-semibold lowercase leading-[1.02] text-cinnabar">
                       {details.headlineAccent}
                     </span>
                     <AccentTitleSvg projectId={project.id} />
@@ -677,21 +694,21 @@ export default function ProjectDetailView({
               {/* 2. Left metadata + links | Right project overview */}
               <section
                 aria-label="Project overview"
-                className="mt-14 grid grid-cols-1 gap-10 border-b border-ink/12 pb-14 md:grid-cols-12 md:gap-12 lg:mt-20 lg:pb-16"
+                className="mt-14 grid grid-cols-1 gap-10 border-b border-ink/12 pb-14 lg:mt-20 lg:grid-cols-12 lg:gap-10 lg:pb-16 xl:gap-12"
               >
-                <div className="flex min-w-0 flex-col justify-between gap-6 md:col-span-4">
+                <div className="flex min-w-0 flex-col justify-between gap-6 lg:col-span-3 xl:col-span-4">
                   <div>
-                    <h2 className="font-impact text-[clamp(1.75rem,2.8vw,2.5rem)] uppercase leading-[0.95] text-ink [overflow-wrap:anywhere]">
+                    <h2 className="font-impact text-[clamp(1.75rem,2.8vw,2.5rem)] uppercase leading-[0.95] text-ink break-words">
                       {project.name}
                     </h2>
-                    <dl className="mt-5 flex flex-col gap-2 font-social text-[11px] uppercase tracking-[0.12em] text-ink/70">
+                    <dl className="mt-5 flex flex-col gap-2.5 font-social text-[13px] uppercase text-ink/70 sm:text-[14px]">
                       <div className="flex gap-2">
                         <dt className="shrink-0 text-grey">Type:</dt>
-                        <dd className="min-w-0 text-ink wrap-anywhere">{project.type}</dd>
+                        <dd className="min-w-0 text-ink break-words">{project.type}</dd>
                       </div>
                       <div className="flex gap-2">
                         <dt className="shrink-0 text-grey">Role:</dt>
-                        <dd className="min-w-0 text-ink [overflow-wrap:anywhere]">{details.role}</dd>
+                        <dd className="min-w-0 text-ink break-words">{details.role}</dd>
                       </div>
                       <div className="flex gap-2">
                         <dt className="shrink-0 text-grey">Year:</dt>
@@ -699,11 +716,11 @@ export default function ProjectDetailView({
                       </div>
                       <div className="flex gap-2">
                         <dt className="shrink-0 text-grey">Timeline:</dt>
-                        <dd className="min-w-0 text-ink [overflow-wrap:anywhere]">{details.timeline}</dd>
+                        <dd className="min-w-0 text-ink break-words">{details.timeline}</dd>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex items-baseline gap-2">
                         <dt className="shrink-0 text-grey">Status:</dt>
-                        <dd className="font-hand text-base leading-none text-cinnabar">
+                        <dd className="font-hand text-xl leading-none text-cinnabar sm:text-[1.35rem]">
                           {details.status}
                         </dd>
                       </div>
@@ -742,35 +759,35 @@ export default function ProjectDetailView({
                   </div>
                 </div>
 
-                <div className="flex min-w-0 flex-col gap-5 font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 [overflow-wrap:anywhere] md:col-span-8 md:pl-4">
+                <div className="flex min-w-0 flex-col gap-5 font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 break-words lg:col-span-9 xl:col-span-8 xl:pl-4">
                   {details.overview.map((paragraph, i) => (
                     <p key={i}>{paragraph}</p>
                   ))}
                 </div>
               </section>
 
-              {/* 3. Side-by-side "idea / plan" vs "reality / shipped UI" */}
+              {/* 3. Side-by-side "idea / plan" vs "reality / finished UI" */}
               <section
-                aria-label="Plan versus shipped result"
+                aria-label="Plan versus final look"
                 className="mt-16 grid grid-cols-1 gap-8 md:grid-cols-2 md:items-start lg:mt-20 lg:gap-10"
               >
                 <div className="flex min-w-0 flex-col gap-3">
                   <span className="-rotate-2 text-center font-hand text-[2.1rem] font-medium leading-[1.1] text-cinnabar sm:text-[2.5rem]">
                     the plan
                   </span>
-                  <div className="flex min-w-0 flex-col justify-between gap-5 rounded-[6px] border border-ink/10 bg-white/85 p-6 sm:p-7">
+                  <div className="flex min-w-0 flex-col justify-between gap-5 rounded-[6px] border border-ink/15 bg-spring p-6 sm:p-7">
                     <div className="flex items-center justify-between gap-3 border-b border-ink/10 pb-3">
-                      <span className="font-social text-[11px] uppercase tracking-[0.14em] text-ink">
-                        Engineering Brief
+                      <span className="font-social text-[11px] uppercase text-ink">
+                        Sketch &amp; Plan
                       </span>
-                      <span className="shrink-0 font-note text-base tracking-[0.04em] text-cinnabar">
-                        spec
+                      <span className="shrink-0 font-note text-base text-cinnabar">
+                        draft
                       </span>
                     </div>
-                    <p className="font-helvetica text-[0.98rem] leading-[1.6] text-ink/85 [overflow-wrap:anywhere]">
+                    <p className="font-helvetica text-[0.98rem] leading-[1.6] text-ink/85 break-words">
                       {details.ideaNote}
                     </p>
-                    <ul className="flex flex-col gap-2.5 border-t border-ink/10 pt-4 font-social text-[11px] leading-[1.5] text-ink/80 [overflow-wrap:anywhere]">
+                    <ul className="flex flex-col gap-2.5 border-t border-ink/10 pt-4 font-social text-[11px] leading-[1.5] text-ink/80 break-words">
                       {details.ideaBullets.map((bullet, i) => (
                         <li key={i} className="flex items-start gap-2.5">
                           <span
@@ -788,10 +805,10 @@ export default function ProjectDetailView({
                   <span className="rotate-1 text-center font-hand text-[2.1rem] font-medium leading-[1.1] text-cinnabar sm:text-[2.5rem]">
                     reality
                   </span>
-                  <div className="overflow-hidden rounded-[6px] border border-ink/10 bg-[#f8f7f2]">
+                  <div className="overflow-hidden rounded-[6px] border border-ink/12 bg-spring">
                     <Image
                       src={project.img}
-                      alt={`${project.name} shipped interface`}
+                      alt={`${project.name} finished interface`}
                       width={2174}
                       height={1358}
                       sizes="(max-width: 767px) 100vw, 560px"
@@ -801,21 +818,21 @@ export default function ProjectDetailView({
                 </div>
               </section>
 
-              {/* 4. Asymmetric row: THE PROBLEM */}
+              {/* 4. Asymmetric row: THE IDEA */}
               <section
-                aria-label="The problem"
-                className="mt-20 grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-12 lg:mt-24"
+                aria-label="The idea"
+                className="mt-20 grid grid-cols-1 gap-4 lg:mt-24 lg:grid-cols-12 lg:gap-10 xl:gap-12"
               >
-                <div className="min-w-0 md:col-span-4">
-                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                    The Problem
+                <div className="min-w-0 lg:col-span-3 xl:col-span-4">
+                  <h2 className="font-social text-[16px] uppercase text-ink sm:text-[18px] lg:text-[19px]">
+                    The Idea
                   </h2>
-                  <p className="mt-1 font-note text-base text-cinnabar">
-                    (why build this?)
+                  <p className="mt-1.5 font-note text-lg text-cinnabar sm:text-[1.2rem]">
+                    (why I started this)
                   </p>
                 </div>
-                <div className="min-w-0 md:col-span-8 md:pl-4">
-                  <p className="font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 [overflow-wrap:anywhere]">
+                <div className="min-w-0 lg:col-span-9 xl:col-span-8 xl:pl-4">
+                  <p className="font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 break-words">
                     {details.problem}
                   </p>
                 </div>
@@ -824,17 +841,17 @@ export default function ProjectDetailView({
               {/* 5. Asymmetric row: TECH STACK */}
               <section
                 aria-label="Tech stack"
-                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
+                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 lg:mt-24 lg:grid-cols-12 lg:gap-10 lg:pt-16 xl:gap-12"
               >
-                <div className="min-w-0 md:col-span-4">
-                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
+                <div className="min-w-0 lg:col-span-3 xl:col-span-4">
+                  <h2 className="font-social text-[16px] uppercase text-ink sm:text-[18px] lg:text-[19px]">
                     Tech Stack
                   </h2>
-                  <p className="mt-1 font-hand text-xl text-cobalt">
+                  <p className="mt-1.5 font-hand text-2xl text-cobalt sm:text-[1.7rem]">
                     tools &amp; toys
                   </p>
                 </div>
-                <div className="flex min-w-0 flex-col gap-6 md:col-span-8 md:pl-4">
+                <div className="flex min-w-0 flex-col gap-6 lg:col-span-9 xl:col-span-8 xl:pl-4">
                   {details.stackGroups.map((group) => {
                     const featuredIdx = pickFeaturedTechIndex(
                       project.id,
@@ -847,7 +864,7 @@ export default function ProjectDetailView({
                         key={group.category}
                         className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-6"
                       >
-                        <h3 className="w-36 shrink-0 font-social text-[11px] uppercase tracking-[0.12em] text-cinnabar">
+                        <h3 className="w-36 shrink-0 font-social text-[11px] uppercase text-cinnabar">
                           {group.category}
                         </h3>
                         <ul className="flex min-w-0 flex-wrap items-center gap-2.5">
@@ -861,7 +878,7 @@ export default function ProjectDetailView({
                             ) : (
                               <li
                                 key={item}
-                                className="rounded-full border border-ink/20 px-3 py-1 font-social text-[11px] tracking-[0.04em] text-ink [overflow-wrap:anywhere]"
+                                className="rounded-full border border-ink/20 px-3 py-1 font-social text-[11px] text-ink break-words"
                               >
                                 {item}
                               </li>
@@ -874,34 +891,34 @@ export default function ProjectDetailView({
                 </div>
               </section>
 
-              {/* 6. Asymmetric row: ARCHITECTURE & CODE STRUCTURE */}
+              {/* 6. Asymmetric row: STRUCTURE & CHOICES */}
               <section
-                aria-label="Architecture and decisions"
-                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
+                aria-label="Structure and design choices"
+                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 lg:mt-24 lg:grid-cols-12 lg:gap-10 lg:pt-16 xl:gap-12"
               >
-                <div className="min-w-0 md:col-span-4">
-                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                    Architecture
+                <div className="min-w-0 lg:col-span-3 xl:col-span-4">
+                  <h2 className="font-social text-[16px] uppercase text-ink sm:text-[18px] lg:text-[19px]">
+                    Structure
                   </h2>
-                  <p className="mt-1 font-note text-base text-ink/65">
-                    {"// how it fits together"}
+                  <p className="mt-1.5 font-note text-lg text-ink/65 sm:text-[1.2rem]">
+                    how I shaped it
                   </p>
                 </div>
-                <div className="flex min-w-0 flex-col gap-8 md:col-span-8 md:pl-4">
-                  <p className="font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 [overflow-wrap:anywhere]">
+                <div className="flex min-w-0 flex-col gap-8 lg:col-span-9 xl:col-span-8 xl:pl-4">
+                  <p className="font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 break-words">
                     {details.architectureNote}
                   </p>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     {details.architectureDecisions.map((decision) => (
                       <div
                         key={decision.title}
-                        className="min-w-0 rounded-[4px] border border-ink/12 bg-white/65 p-4"
+                        className="min-w-0 rounded-[4px] border border-ink/15 bg-spring p-4 sm:p-5"
                       >
-                        <h3 className="font-impact text-lg uppercase leading-tight text-ink [overflow-wrap:anywhere]">
+                        <h3 className="font-impact text-lg uppercase leading-tight text-ink break-words">
                           {decision.title}
                         </h3>
-                        <p className="mt-2 font-helvetica text-[0.9rem] leading-[1.52] text-ink/78 [overflow-wrap:anywhere]">
+                        <p className="mt-2 font-helvetica text-[0.9rem] leading-[1.55] text-ink/78 break-words">
                           {decision.summary}
                         </p>
                       </div>
@@ -919,7 +936,7 @@ export default function ProjectDetailView({
                         <span className="h-2.5 w-2.5 rounded-full bg-marigold" />
                         <span className="h-2.5 w-2.5 rounded-full bg-sail" />
                       </div>
-                      <span className="min-w-0 font-social text-[10px] tracking-[0.08em] text-spring/70 [overflow-wrap:anywhere]">
+                      <span className="min-w-0 font-social text-[10px] text-spring/70 break-words">
                         {details.codeSnippetTitle}
                       </span>
                     </div>
@@ -930,20 +947,20 @@ export default function ProjectDetailView({
                 </div>
               </section>
 
-              {/* 7. Asymmetric row: KEY FEATURES */}
+              {/* 7. Asymmetric row: WHAT I BUILT */}
               <section
-                aria-label="Key features"
-                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
+                aria-label="What I built"
+                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 lg:mt-24 lg:grid-cols-12 lg:gap-10 lg:pt-16 xl:gap-12"
               >
-                <div className="min-w-0 md:col-span-4">
-                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                    Key Features
+                <div className="min-w-0 lg:col-span-3 xl:col-span-4">
+                  <h2 className="font-social text-[16px] uppercase text-ink sm:text-[18px] lg:text-[19px]">
+                    What I Built
                   </h2>
-                  <p className="mt-1 font-hand text-xl text-cinnabar">
-                    what shipped
+                  <p className="mt-1.5 font-hand text-2xl text-cinnabar sm:text-[1.7rem]">
+                    highlights
                   </p>
                 </div>
-                <ol className="flex min-w-0 flex-col divide-y divide-ink/12 md:col-span-8 md:pl-4">
+                <ol className="flex min-w-0 flex-col divide-y divide-ink/12 lg:col-span-9 xl:col-span-8 xl:pl-4">
                   {details.features.map((feat, idx) => (
                     <li
                       key={feat.title}
@@ -953,10 +970,10 @@ export default function ProjectDetailView({
                         {String(idx + 1).padStart(2, "0")}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-impact text-[clamp(1.2rem,2vw,1.5rem)] uppercase leading-tight text-ink [overflow-wrap:anywhere]">
+                        <h3 className="font-impact text-[clamp(1.2rem,2vw,1.5rem)] uppercase leading-tight text-ink break-words">
                           {feat.title}
                         </h3>
-                        <p className="mt-1.5 font-helvetica text-[0.98rem] leading-[1.6] text-ink/80 [overflow-wrap:anywhere]">
+                        <p className="mt-1.5 font-helvetica text-[0.98rem] leading-[1.6] text-ink/80 break-words">
                           {feat.description}
                         </p>
                       </div>
@@ -965,38 +982,38 @@ export default function ProjectDetailView({
                 </ol>
               </section>
 
-              {/* 8. Asymmetric row: CHALLENGES & SOLUTIONS */}
+              {/* 8. Asymmetric row: ROADBLOCKS & FIXES */}
               <section
-                aria-label="Challenges and solutions"
-                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
+                aria-label="Roadblocks and fixes"
+                className="mt-20 grid grid-cols-1 gap-6 border-t border-ink/12 pt-14 lg:mt-24 lg:grid-cols-12 lg:gap-10 lg:pt-16 xl:gap-12"
               >
-                <div className="min-w-0 md:col-span-4">
-                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                    Challenges &amp; Fixes
+                <div className="min-w-0 lg:col-span-3 xl:col-span-4">
+                  <h2 className="font-social text-[16px] uppercase text-ink sm:text-[18px] lg:text-[19px]">
+                    Roadblocks &amp; Fixes
                   </h2>
-                  <p className="mt-1 font-note text-base text-cobalt">
-                    bugs &amp; breakthroughs
+                  <p className="mt-1.5 font-note text-lg text-cobalt sm:text-[1.2rem]">
+                    detours &amp; wins
                   </p>
                 </div>
-                <div className="flex min-w-0 flex-col gap-6 md:col-span-8 md:pl-4">
+                <div className="flex min-w-0 flex-col gap-6 lg:col-span-9 xl:col-span-8 xl:pl-4">
                   {details.challenges.map((entry, idx) => (
                     <div
                       key={idx}
-                      className="grid min-w-0 grid-cols-1 gap-4 rounded-[4px] border border-ink/12 bg-white/60 p-5 sm:grid-cols-2 sm:gap-6 sm:p-6"
+                      className="grid min-w-0 grid-cols-1 gap-4 rounded-[4px] border border-ink/15 bg-spring p-5 sm:grid-cols-2 sm:gap-6 sm:p-6"
                     >
                       <div className="min-w-0">
                         <span className="font-hand text-xl font-medium text-cinnabar">
-                          challenge {String(idx + 1).padStart(2, "0")}
+                          hurdle {String(idx + 1).padStart(2, "0")}
                         </span>
-                        <p className="mt-2 font-helvetica text-[0.96rem] leading-[1.58] text-ink/88 [overflow-wrap:anywhere]">
+                        <p className="mt-2 font-helvetica text-[0.96rem] leading-[1.58] text-ink/88 break-words">
                           {entry.challenge}
                         </p>
                       </div>
                       <div className="min-w-0 border-t border-ink/10 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
                         <span className="font-hand text-xl font-medium text-cobalt">
-                          how i solved it
+                          how I worked it out
                         </span>
-                        <p className="mt-2 font-helvetica text-[0.96rem] leading-[1.58] text-ink/88 [overflow-wrap:anywhere]">
+                        <p className="mt-2 font-helvetica text-[0.96rem] leading-[1.58] text-ink/88 break-words">
                           {entry.solution}
                         </p>
                       </div>
@@ -1005,28 +1022,28 @@ export default function ProjectDetailView({
                 </div>
               </section>
 
-              {/* 9. Performance & Impact metrics strip */}
+              {/* 9. Numbers at a glance strip */}
               <section
                 data-impact-section
-                aria-label="Performance and impact metrics"
-                className="mt-20 grid grid-cols-1 gap-6 border-y border-ink/15 py-10 md:grid-cols-12 md:gap-12 lg:mt-24 lg:py-12"
+                aria-label="At a glance numbers"
+                className="mt-20 grid grid-cols-1 gap-6 border-y border-ink/15 py-10 lg:mt-24 lg:grid-cols-12 lg:gap-10 lg:py-12 xl:gap-12"
               >
-                <div className="min-w-0 md:col-span-4">
-                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
-                    Impact
+                <div className="min-w-0 lg:col-span-3 xl:col-span-4">
+                  <h2 className="font-social text-[16px] uppercase text-ink sm:text-[18px] lg:text-[19px]">
+                    At a Glance
                   </h2>
-                  <p className="mt-1 font-hand text-xl text-cinnabar">
-                    measured numbers
+                  <p className="mt-1.5 font-hand text-2xl text-cinnabar sm:text-[1.7rem]">
+                    quick numbers
                   </p>
                 </div>
-                <div className="grid min-w-0 grid-cols-2 gap-6 sm:grid-cols-4 md:col-span-8 md:pl-4">
+                <div className="grid min-w-0 grid-cols-2 gap-6 sm:grid-cols-4 lg:col-span-9 xl:col-span-8 xl:pl-4">
                   {details.metrics.map((metric, idx) => (
                     <div key={metric.label} className="flex min-w-0 flex-col gap-1">
                       <MetricOdometer value={metric.value} metricIdx={idx} />
-                      <span className="mt-1 font-social text-[11px] uppercase tracking-[0.12em] text-ink [overflow-wrap:anywhere]">
+                      <span className="mt-1 font-social text-[11px] uppercase text-ink break-words">
                         {metric.label}
                       </span>
-                      <span className="font-note text-sm text-grey [overflow-wrap:anywhere]">
+                      <span className="font-note text-sm text-grey break-words">
                         {metric.note}
                       </span>
                     </div>
@@ -1040,10 +1057,10 @@ export default function ProjectDetailView({
                 className="mt-20 lg:mt-24"
               >
                 <div className="mb-6 flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-4">
-                  <h2 className="shrink-0 font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
+                  <h2 className="shrink-0 font-social text-[16px] uppercase text-ink sm:text-[18px] lg:text-[19px]">
                     Gallery
                   </h2>
-                  <p className="min-w-0 font-social text-[11px] uppercase tracking-[0.12em] text-grey [overflow-wrap:anywhere]">
+                  <p className="min-w-0 font-social text-[11px] uppercase text-grey break-words">
                     {details.galleryCaption}
                   </p>
                 </div>
@@ -1052,7 +1069,7 @@ export default function ProjectDetailView({
                   {/* Featured full-width primary view hugging the image's natural aspect ratio */}
                   {details.gallery[0] && (
                     <figure className="min-w-0">
-                      <div className="overflow-hidden rounded-[6px] border border-ink/12 bg-[#f8f7f2]">
+                      <div className="overflow-hidden rounded-[6px] border border-ink/12 bg-spring">
                         <Image
                           src={details.gallery[0].src}
                           alt={details.gallery[0].alt}
@@ -1062,7 +1079,7 @@ export default function ProjectDetailView({
                           className="block h-auto w-full"
                         />
                       </div>
-                      <figcaption className="mt-2.5 font-social text-[10px] uppercase tracking-[0.1em] text-ink/70 [overflow-wrap:anywhere]">
+                      <figcaption className="mt-2.5 font-social text-[10px] uppercase text-ink/70 break-words">
                         {details.gallery[0].caption}
                       </figcaption>
                     </figure>
@@ -1073,7 +1090,7 @@ export default function ProjectDetailView({
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                       {details.gallery[1] && (
                         <figure className="min-w-0">
-                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px] border border-ink/12 bg-[#f8f7f2]">
+                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px] border border-ink/12 bg-spring">
                             <Image
                               src={details.gallery[1].src}
                               alt={details.gallery[1].alt}
@@ -1082,7 +1099,7 @@ export default function ProjectDetailView({
                               className="object-contain"
                             />
                           </div>
-                          <figcaption className="mt-2.5 font-social text-[10px] uppercase tracking-[0.1em] text-ink/70 [overflow-wrap:anywhere]">
+                          <figcaption className="mt-2.5 font-social text-[10px] uppercase text-ink/70 break-words">
                             {details.gallery[1].caption}
                           </figcaption>
                         </figure>
@@ -1090,7 +1107,7 @@ export default function ProjectDetailView({
 
                       {details.gallery[2] && (
                         <figure className="min-w-0">
-                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px] border border-ink/12 bg-[#f8f7f2]">
+                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[6px] border border-ink/12 bg-spring">
                             <Image
                               src={details.gallery[2].src}
                               alt={details.gallery[2].alt}
@@ -1099,7 +1116,7 @@ export default function ProjectDetailView({
                               className="object-contain"
                             />
                           </div>
-                          <figcaption className="mt-2.5 font-social text-[10px] uppercase tracking-[0.1em] text-ink/70 [overflow-wrap:anywhere]">
+                          <figcaption className="mt-2.5 font-social text-[10px] uppercase text-ink/70 break-words">
                             {details.gallery[2].caption}
                           </figcaption>
                         </figure>
@@ -1110,7 +1127,7 @@ export default function ProjectDetailView({
                   {/* Wide bottom showcase matching captured 1920x900 ratio */}
                   {details.gallery[3] && (
                     <figure className="min-w-0">
-                      <div className="relative aspect-[32/15] w-full overflow-hidden rounded-[6px] border border-ink/12 bg-[#f8f7f2]">
+                      <div className="relative aspect-[32/15] w-full overflow-hidden rounded-[6px] border border-ink/12 bg-spring">
                         <Image
                           src={details.gallery[3].src}
                           alt={details.gallery[3].alt}
@@ -1119,7 +1136,7 @@ export default function ProjectDetailView({
                           className="object-contain"
                         />
                       </div>
-                      <figcaption className="mt-2.5 font-social text-[10px] uppercase tracking-[0.1em] text-ink/70 [overflow-wrap:anywhere]">
+                      <figcaption className="mt-2.5 font-social text-[10px] uppercase text-ink/70 break-words">
                         {details.gallery[3].caption}
                       </figcaption>
                     </figure>
@@ -1130,17 +1147,17 @@ export default function ProjectDetailView({
               {/* 11. Asymmetric row: WHAT I LEARNT */}
               <section
                 aria-label="What I learnt"
-                className="mt-20 grid grid-cols-1 gap-4 border-t border-ink/12 pt-14 md:grid-cols-12 md:gap-12 lg:mt-24 lg:pt-16"
+                className="mt-20 grid grid-cols-1 gap-4 border-t border-ink/12 pt-14 lg:mt-24 lg:grid-cols-12 lg:gap-10 lg:pt-16 xl:gap-12"
               >
-                <div className="min-w-0 md:col-span-4">
-                  <h2 className="font-social text-[14px] uppercase tracking-[0.08em] text-ink sm:text-[15px] lg:text-[16px]">
+                <div className="min-w-0 lg:col-span-3 xl:col-span-4">
+                  <h2 className="font-social text-[16px] uppercase text-ink sm:text-[18px] lg:text-[19px]">
                     What I Learnt
                   </h2>
-                  <p className="mt-1 font-hand text-xl text-cinnabar">
+                  <p className="mt-1.5 font-hand text-2xl text-cinnabar sm:text-[1.7rem]">
                     honest notes
                   </p>
                 </div>
-                <div className="flex min-w-0 flex-col gap-5 font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 [overflow-wrap:anywhere] md:col-span-8 md:pl-4">
+                <div className="flex min-w-0 flex-col gap-5 font-helvetica text-[clamp(1rem,1.2vw,1.15rem)] leading-[1.68] text-ink/90 break-words lg:col-span-9 xl:col-span-8 xl:pl-4">
                   {details.learnings.map((paragraph, i) => (
                     <p key={i}>{paragraph}</p>
                   ))}
@@ -1172,7 +1189,7 @@ export default function ProjectDetailView({
                     </span>
                     <p
                       data-next-title
-                      className="relative mt-2 inline-block pb-2 font-impact text-[clamp(2.2rem,5.2vw,4.4rem)] uppercase leading-[0.94] text-ink [overflow-wrap:anywhere]"
+                      className="relative mt-2 inline-block pb-2 font-impact text-[clamp(2.2rem,5.2vw,4.4rem)] uppercase leading-[0.94] text-ink break-words"
                     >
                       {nextProject.name}
                       <svg
@@ -1195,7 +1212,7 @@ export default function ProjectDetailView({
 
                   <div
                     data-next-img
-                    className="w-full shrink-0 overflow-hidden rounded-[4px] border border-ink/12 bg-[#f8f7f2] sm:w-56 md:w-64 lg:w-72"
+                    className="w-full shrink-0 overflow-hidden rounded-[4px] border border-ink/12 bg-spring sm:w-56 md:w-64 lg:w-72"
                   >
                     <Image
                       src={nextProject.img}

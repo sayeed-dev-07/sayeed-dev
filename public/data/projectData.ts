@@ -118,7 +118,7 @@ const projectsData: ProjectItem[] = [
       role: "Full-Stack Developer",
       timeline: "Nov 8 – Dec 11, 2026 (~5 Weeks)",
       year: "2026",
-      status: "Shipped",
+      status: "Live",
       overview: [
         "ANIWÉAR is my most complete full-stack build to date — a minimalist streetwear storefront and multi-variant commerce engine built across 53 commits (31 FE, 22 BE). The frontend spans 26 Next.js 16 App Router pages and 2 ephemeral media route handlers; the Express 5 API exposes 32 route handlers backed by 9 Prisma 7 PostgreSQL models, 7 migrations, Cloudinary media storage, and Zod 4 validation.",
         "It pairs first-party cookie auth proxying (Next.js rewrites keep HTTP-only refresh cookies same-origin) with single-flight client token refresh, atomic refresh-token rotation with reuse detection, Google OAuth 2.0 via Passport.js, transactional stock decrement inside Prisma $transaction, guest checkout + wishlist sync, and a public /demo-admin sandbox with 10-minute TTL Cloudinary uploads.",
@@ -250,7 +250,7 @@ async function refreshAccessToken(): Promise<string | null> {
           challenge:
             "Parallel authenticated requests returning 401 simultaneously triggered duplicate /auth/refresh calls, racing single-use refresh token rotation and triggering false reuse revocation.",
           solution:
-            "Implemented a shared refreshPromise lock inside lib/api.ts so concurrent 401s await a single refresh request, and moved auth routes behind next.config.ts rewrites so HTTP-only cookies stayed first-party.",
+            "Added a shared refreshPromise lock inside lib/api.ts so concurrent 401s await a single refresh request, and moved auth routes behind next.config.ts rewrites so HTTP-only cookies stayed first-party.",
         },
         {
           challenge:
@@ -323,13 +323,13 @@ async function refreshAccessToken(): Promise<string | null> {
     projectType: "personal",
     frontEndCode: "https://github.com/sayeed-dev-07/no-good-co.git",
     details: {
-      headlineLead: "ENGINEERING",
+      headlineLead: "CRAFTING",
       headlineAccent: "editorial",
       headlineTail: "MULTI-PAGE MOTION",
       role: "Frontend Developer",
       timeline: "Jan 27 – Apr 19, 2026 (~12 Weeks)",
       year: "2026",
-      status: "Shipped",
+      status: "Live",
       overview: [
         "A 7-route strict-TypeScript Next.js 16 brand and storytelling site built over 50 commits. Beyond the main editorial landing page (/), it includes /shop, /stories, /impact, /anime, /cat, and /contact — each sharing a persistent Lenis + IntroContext client shell.",
         "Motion choreography leans on GSAP SplitText, Flip, and ScrollTrigger through a reusable lib/createSplitTextReveal.ts utility that checks immediate viewport visibility and cleanly reverts splits on unmount.",
@@ -524,7 +524,7 @@ if (isInImmediateRange(triggerElement, immediateThreshold)) {
       role: "Frontend Developer",
       timeline: "Dec 2025 – Nov 2026 (Iterated)",
       year: "2026",
-      status: "Shipped",
+      status: "Live",
       overview: [
         "AniSearch is a strict-TypeScript Next.js 16 discovery app for anime and manga built over 53 commits — starting on the Jikan API in December 2025 and later migrated to the Tenrai API (api.tenrai.org/v1) in July 2026. It covers 13 App Router pages spanning catalogs, top rankings, genre archives, search, detail routes, and local favorites.",
         "Server state flows through TanStack Query 5 with useInfiniteQuery feeding responsive react-masonry-css grids, while favorites persist in localStorage via Zustand. UI primitives come from Radix UI and shadcn/ui, styled with Tailwind CSS 4 and paired with next-themes, GSAP, Motion, and Lenis.",
@@ -711,7 +711,7 @@ if (isInImmediateRange(triggerElement, immediateThreshold)) {
       role: "Frontend Developer",
       timeline: "Jul 22 – Nov 15, 2026 (3 Commits)",
       year: "2026",
-      status: "Shipped",
+      status: "Live",
       overview: [
         "A single-page marketing site for Kelley R&R built with Next.js 16, React 19 (with reactCompiler: true enabled in next.config.mjs via babel-plugin-react-compiler), Tailwind CSS 4, GSAP, and Lenis. Sections progress from a pinned slideshow hero into About, an asymmetric 12-column field gallery, video grid, service tiers, testimonials, FAQ, and footer.",
         "First visits run a session-gated IntroAnimation counter (0% to 100%, paused at 99% until document.readyState === 'complete') that hands its final photo card directly into the Hero background via GSAP Flip.",
@@ -904,7 +904,7 @@ if (isInImmediateRange(triggerElement, immediateThreshold)) {
       role: "Full-Stack Developer",
       timeline: "~2 Weeks (Oct 14–26)",
       year: "2026",
-      status: "Shipped",
+      status: "Live",
       overview: [
         "Built for The Odin Project Blog API track, this splits a Next.js 16 + React 19 frontend (JavaScript/JSX) from an Express 5 REST API backed by PostgreSQL and Prisma 7 via @prisma/adapter-pg. Public readers browse posts and comments, registered users comment and edit their own replies, and admins manage post drafting and publish states at /admin.",
         "The backend runs 16 Express route handlers across app.js, routes/post.js, and routes/comment.js, with bcryptjs password hashing (12 salt rounds), two-day JWTs verified in middlewares/jwtAuth.js, and cascading deletes on post comments. On the frontend, TanStack Query 5 handles caching and invalidation while Lenis stays locked to GSAP's ticker.",
@@ -1087,7 +1087,7 @@ export { postRoutes }`,
       role: "Frontend Developer",
       timeline: "~4 Weeks (Mar 5–31)",
       year: "2026",
-      status: "Shipped",
+      status: "Live",
       overview: [
         "Sellora is a strict-TypeScript Next.js 16 storefront for custom-printed gloves, shirts, shoes, and jackets. Across 5 App Router routes (/, /case_study/[slug], /order, /order/[slug], and /contact) it pairs a tactile hero carousel with a tabbed product catalog, 7 real-style case studies, a 4-step order flow, and an interactive quote form.",
         "Every animation uses GSAP 3.14 — including Draggable + InertiaPlugin in components/HomePage/Slider.tsx synchronizing a main showcase track with a secondary floating hand track via gsap.quickSetter.",
@@ -1174,7 +1174,7 @@ export { postRoutes }`,
         {
           title: "Case Study Detail Routes",
           description:
-            "Each /case_study/[slug] renders a hero photo, story copy, ProductImageSlider, spec rows (Product, Color, Size, Printing Method), and a direct link into /order/[slug].",
+            "Each /case_study/[slug] renders a hero photo, story copy, ProductImageSlider, detail rows (Product, Color, Size, Printing Method), and a direct link into /order/[slug].",
         },
         {
           title: "Custom Quote Configurator",
@@ -1280,7 +1280,7 @@ export { postRoutes }`,
       role: "Frontend Developer",
       timeline: "Single-day snapshot push (May 8)",
       year: "2026",
-      status: "Shipped",
+      status: "Live",
       overview: [
         "A creative agency portfolio template built for MSR Creation with Next.js 16, React 19, Tailwind CSS 4, GSAP 3.15, and Lenis. The home route stacks Hero, About, WorkProcess, Service, Category, and Feedback sections over a fixed-reveal hero canvas, while /works/[name] serves category-specific project galleries.",
         "All copy and media are cleanly externalized into 11 modules inside public/data/ (covering hero slides, services, work process, client feedback, marquee items, and 4 category slugs: video-editing, development, design, and branding).",
@@ -1381,7 +1381,7 @@ export { postRoutes }`,
           challenge:
             "The repository only contains 2 commits on May 8, 2026 ('Initial commit' and 'msr code'), so no incremental bug-fix history is recorded in git.",
           solution:
-            "Two real engineering items visible in code: ContactForm.jsx still logs formData to console instead of calling EmailJS/Axios, and app/works/[name]/page.jsx accesses pageData without a notFound() guard for unknown slugs.",
+            "Two unfinished items visible in code: ContactForm.jsx still logs formData to console instead of calling EmailJS/Axios, and app/works/[name]/page.jsx accesses pageData without a notFound() guard for unknown slugs.",
         },
       ],
       metrics: [
@@ -1454,7 +1454,7 @@ export { postRoutes }`,
       role: "Frontend Developer",
       timeline: "~10 Days (May 3–13)",
       year: "2026",
-      status: "Shipped",
+      status: "Live",
       overview: [
         "My second personal portfolio iteration built in strict TypeScript with Next.js 16, React 19, Tailwind CSS 4, @phosphor-icons/react, GSAP 3.15, and Lenis. Organized across 7 sections (home, projects, parallax break, aboutMe, Journey, Skills, and ContactMain), it leans into thick black borders, pastel card stacks, tilted tech tags, and custom illustrated stickers.",
         "A hydration-safe IntroOverlay animates expanding bracket typography ('appreciate your stopping by.' -> 'Sayeed Shorif') using SplitText character widths once per browser session.",
@@ -1636,7 +1636,7 @@ useEffect(() => {
       role: "Frontend Developer",
       timeline: "Feb 14 – Apr 19, 2026 (~9 Weeks)",
       year: "2026",
-      status: "Shipped",
+      status: "Live",
       overview: [
         "My first full GSAP-choreographed portfolio, built over 36 commits with Next.js 16, React 19, strict TypeScript, Tailwind CSS 4, Framer Motion 12, GSAP 3.14, and Lenis. It transitions across organic SVG wave dividers between the Hero, pinned Projects list (6 builds), sticky PhotoGallery parallax, About & Education, Skills playground, and Contact sections.",
         "Almost every section experiments with a distinct motion technique: SplitText hero character flips, pinned pill navigation, scrubbed word-by-word color reveals, scattered SVG letter assembly, and playful anime-inspired sticker swaps.",

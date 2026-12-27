@@ -156,9 +156,20 @@ const DECK_ROWS = Array.from(
     })
 );
 
+interface WallWordAccent {
+  /** Which repeat block (0–5) gets this accent */
+  repeat: number;
+  /** Which word inside the row (0–2) gets this accent */
+  wordIdx: number;
+  handwritten?: boolean;
+  tiltClass?: string;
+  colorClass?: string;
+}
+
 interface RepeatedRow {
   id: string;
-  text: string;
+  words: readonly string[];
+  accents: readonly WallWordAccent[];
   startX: number;
   toneClass: string;
   /** Infinite marquee direction on smaller screens (< 1024px) */
@@ -170,7 +181,12 @@ interface RepeatedRow {
 const OUTER_TOP_ROWS: RepeatedRow[] = [
   {
     id: "top-1",
-    text: "CRAFT • MOTION • CODE • ".repeat(6),
+    words: ["CRAFT", "MOTION", "CODE"],
+    accents: [
+      { repeat: 0, wordIdx: 1, handwritten: true, tiltClass: "-rotate-2", colorClass: "text-cobalt" },
+      { repeat: 2, wordIdx: 0, handwritten: true, tiltClass: "rotate-1" },
+      { repeat: 4, wordIdx: 2, handwritten: true, tiltClass: "-rotate-1", colorClass: "text-cobalt" },
+    ],
     startX: -62,
     toneClass: "text-ink/85",
     marqueeDir: "rtl",
@@ -178,7 +194,11 @@ const OUTER_TOP_ROWS: RepeatedRow[] = [
   },
   {
     id: "top-2",
-    text: "FEEL • BUILD • INTERACT • ".repeat(6),
+    words: ["FEEL", "BUILD", "INTERACT"],
+    accents: [
+      { repeat: 1, wordIdx: 0, handwritten: true, tiltClass: "-rotate-2", colorClass: "text-ink/80" },
+      { repeat: 3, wordIdx: 2, handwritten: true, tiltClass: "rotate-1", colorClass: "text-ink/80" },
+    ],
     startX: 62,
     toneClass: "text-ink/35",
     marqueeDir: "ltr",
@@ -186,7 +206,12 @@ const OUTER_TOP_ROWS: RepeatedRow[] = [
   },
   {
     id: "top-3",
-    text: "STORY • RHYTHM • PIXELS • ".repeat(6),
+    words: ["STORY", "RHYTHM", "PIXELS"],
+    accents: [
+      { repeat: 0, wordIdx: 2, colorClass: "text-marigold" },
+      { repeat: 1, wordIdx: 1, handwritten: true, tiltClass: "rotate-2" },
+      { repeat: 4, wordIdx: 0, colorClass: "text-marigold" },
+    ],
     startX: -54,
     toneClass: "text-ink/75",
     marqueeDir: "rtl",
@@ -197,7 +222,12 @@ const OUTER_TOP_ROWS: RepeatedRow[] = [
 const OUTER_BOTTOM_ROWS: RepeatedRow[] = [
   {
     id: "bot-1",
-    text: "DETAILS • DEPTH • PLAY • ".repeat(6),
+    words: ["DETAILS", "DEPTH", "PLAY"],
+    accents: [
+      { repeat: 0, wordIdx: 2, handwritten: true, tiltClass: "-rotate-2", colorClass: "text-cinnabar" },
+      { repeat: 2, wordIdx: 0, handwritten: true, tiltClass: "rotate-1" },
+      { repeat: 3, wordIdx: 2, handwritten: true, tiltClass: "-rotate-2", colorClass: "text-cinnabar" },
+    ],
     startX: 54,
     toneClass: "text-ink/75",
     marqueeDir: "ltr",
@@ -205,7 +235,11 @@ const OUTER_BOTTOM_ROWS: RepeatedRow[] = [
   },
   {
     id: "bot-2",
-    text: "DESIGN • FLUID • ALIVE • ".repeat(6),
+    words: ["DESIGN", "FLUID", "ALIVE"],
+    accents: [
+      { repeat: 0, wordIdx: 1, handwritten: true, tiltClass: "-rotate-1", colorClass: "text-ink/80" },
+      { repeat: 2, wordIdx: 2, handwritten: true, tiltClass: "rotate-2", colorClass: "text-ink/80" },
+    ],
     startX: -62,
     toneClass: "text-ink/35",
     marqueeDir: "rtl",
@@ -213,13 +247,57 @@ const OUTER_BOTTOM_ROWS: RepeatedRow[] = [
   },
   {
     id: "bot-3",
-    text: "MAKE • SHAPE • SHIP • ".repeat(6),
+    words: ["MAKE", "SHAPE", "SHIP"],
+    accents: [
+      { repeat: 1, wordIdx: 1, handwritten: true, tiltClass: "rotate-1", colorClass: "text-cobalt" },
+      { repeat: 3, wordIdx: 0, colorClass: "text-marigold" },
+    ],
     startX: 62,
     toneClass: "text-ink/85",
     marqueeDir: "ltr",
     marqueeDuration: 23,
   },
 ];
+
+function WallRowWords({ row }: { row: RepeatedRow }) {
+  const repeats = 6;
+  return (
+    <span className="inline-flex shrink-0 items-center pr-[0.3em]">
+      {Array.from({ length: repeats }, (_, repeatIdx) =>
+        row.words.map((word, wordIdx) => {
+          const accent = row.accents.find(
+            (a) => a.repeat === repeatIdx && a.wordIdx === wordIdx
+          );
+          return (
+            <span
+              key={`${repeatIdx}-${wordIdx}`}
+              className="inline-flex items-center"
+            >
+              <span
+                className={
+                  accent
+                    ? [
+                        accent.handwritten
+                          ? "inline-block px-[0.06em] font-hand text-[1.08em] font-semibold lowercase leading-[0.82]"
+                          : "",
+                        accent.tiltClass ?? "",
+                        accent.colorClass ?? "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")
+                    : undefined
+                }
+              >
+                {accent?.handwritten ? word.toLowerCase() : word}
+              </span>
+              <span className="px-[0.26em]">•</span>
+            </span>
+          );
+        })
+      )}
+    </span>
+  );
+}
 
 export default function ProjectsSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -230,14 +308,9 @@ export default function ProjectsSection() {
   const marqueeTrackRefs = useRef<(HTMLDivElement | null)[]>([]);
   const scrollHintRef = useRef<HTMLSpanElement>(null);
 
-  // Hand-made SVG stroke refs over centerpiece text
+  // Hand-made SVG stroke refs over centerpiece text (minimal: strike-through + oval loop)
   const strikePathRefs = useRef<(SVGPathElement | null)[]>([]);
-  const underlinePathRef = useRef<SVGPathElement>(null);
   const loopPathRefs = useRef<(SVGPathElement | null)[]>([]);
-  const arrowPathRefs = useRef<(SVGPathElement | null)[]>([]);
-  const sparkleGroupRef = useRef<SVGGElement>(null);
-  const sparklePathRefs = useRef<(SVGPathElement | null)[]>([]);
-  const crownPathRefs = useRef<(SVGPathElement | null)[]>([]);
 
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const parallaxRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -259,11 +332,7 @@ export default function ProjectsSection() {
       const getAllSvgStrokes = () =>
         [
           ...strikePathRefs.current,
-          underlinePathRef.current,
           ...loopPathRefs.current,
-          ...arrowPathRefs.current,
-          ...sparklePathRefs.current,
-          ...crownPathRefs.current,
         ].filter((el): el is SVGPathElement => el !== null);
 
       mm.add(
@@ -292,15 +361,6 @@ export default function ProjectsSection() {
           const loopPaths = loopPathRefs.current.filter(
             (el): el is SVGPathElement => el !== null
           );
-          const arrowPaths = arrowPathRefs.current.filter(
-            (el): el is SVGPathElement => el !== null
-          );
-          const sparklePaths = sparklePathRefs.current.filter(
-            (el): el is SVGPathElement => el !== null
-          );
-          const crownPaths = crownPathRefs.current.filter(
-            (el): el is SVGPathElement => el !== null
-          );
           const allRepeatedMeta = [...OUTER_TOP_ROWS, ...OUTER_BOTTOM_ROWS];
 
           if (isReduced) {
@@ -327,33 +387,9 @@ export default function ProjectsSection() {
                 {
                   drawSVG: "0% 100%",
                   duration: 0.32,
-                  stagger: 0.05,
                   ease: "power2.out",
                 },
                 0
-              );
-            }
-            if (underlinePathRef.current) {
-              svgTl.to(
-                underlinePathRef.current,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.26,
-                  ease: "power2.out",
-                },
-                0.12
-              );
-            }
-            if (arrowPaths.length) {
-              svgTl.to(
-                arrowPaths,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.26,
-                  stagger: 0.04,
-                  ease: "power2.out",
-                },
-                0.18
               );
             }
             if (loopPaths.length) {
@@ -361,24 +397,10 @@ export default function ProjectsSection() {
                 loopPaths,
                 {
                   drawSVG: "0% 100%",
-                  duration: 0.34,
-                  stagger: 0.05,
+                  duration: 0.36,
                   ease: "power2.out",
                 },
-                0.24
-              );
-            }
-            const accentPaths = [...crownPaths, ...sparklePaths];
-            if (accentPaths.length) {
-              svgTl.to(
-                accentPaths,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.24,
-                  stagger: 0.035,
-                  ease: "power2.out",
-                },
-                0.34
+                0.18
               );
             }
             return svgTl;
@@ -598,33 +620,9 @@ export default function ProjectsSection() {
                 {
                   drawSVG: "0% 100%",
                   duration: 0.34,
-                  stagger: 0.06,
                   ease: "power2.out",
                 },
                 0
-              );
-            }
-            if (underlinePathRef.current) {
-              svgDrawTl.to(
-                underlinePathRef.current,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.28,
-                  ease: "power2.out",
-                },
-                0.14
-              );
-            }
-            if (arrowPaths.length) {
-              svgDrawTl.to(
-                arrowPaths,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.28,
-                  stagger: 0.05,
-                  ease: "power2.out",
-                },
-                0.2
               );
             }
             if (loopPaths.length) {
@@ -632,24 +630,10 @@ export default function ProjectsSection() {
                 loopPaths,
                 {
                   drawSVG: "0% 100%",
-                  duration: 0.36,
-                  stagger: 0.05,
+                  duration: 0.38,
                   ease: "power2.out",
                 },
-                0.26
-              );
-            }
-            const accentPaths = [...crownPaths, ...sparklePaths];
-            if (accentPaths.length) {
-              svgDrawTl.to(
-                accentPaths,
-                {
-                  drawSVG: "0% 100%",
-                  duration: 0.26,
-                  stagger: 0.04,
-                  ease: "power2.out",
-                },
-                0.38
+                0.2
               );
             }
 
@@ -959,8 +943,8 @@ export default function ProjectsSection() {
                   style={{ fontSize: "clamp(1.75rem, min(8.2dvh, 6.2vw), 7rem)" }}
                   className={`flex w-max whitespace-nowrap ${row.toneClass}`}
                 >
-                  <span className="shrink-0 pr-[0.3em]">
-                    {row.text.trimEnd()}
+                  <span className="inline-flex shrink-0 items-center">
+                    <WallRowWords row={row} />
                   </span>
                 </div>
               </div>
@@ -982,7 +966,7 @@ export default function ProjectsSection() {
 
               <span className="relative inline-block text-ink/45">
                 WEBSITES
-                {/* Hand-drawn double slash strike-through over WEBSITES */}
+                {/* Clean single hand-drawn strike-through over WEBSITES */}
                 <svg
                   viewBox="0 0 320 96"
                   fill="none"
@@ -999,81 +983,30 @@ export default function ProjectsSection() {
                     strokeWidth="9"
                     strokeLinecap="round"
                   />
-                  <path
-                    ref={(el) => {
-                      strikePathRefs.current[1] = el;
-                    }}
-                    d="M16 40 C 86 58, 178 48, 250 56 C 278 59, 296 52, 310 58"
-                    stroke="#1c1b1a"
-                    strokeWidth="4.5"
-                    strokeLinecap="round"
-                  />
                 </svg>
               </span>
             </div>
 
-            {/* Line 2: I CREATE EXPERIENCES (with hand-drawn underline, curved arrow, circle loop, crown & sparkles) */}
+            {/* Line 2: I CREATE experiences (handwritten word with clean single oval loop) */}
             <div
               className="relative mt-2.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 leading-[0.92] sm:mt-3 sm:gap-x-3.5 lg:mt-1 lg:gap-x-5"
               style={{ fontSize: "clamp(2.2rem, min(11.8dvh, 8vw), 9.6rem)" }}
             >
-              {/* Hand-drawn swoopy arrow pointing from above-left down into EXPERIENCES */}
-              <svg
-                viewBox="0 0 110 74"
-                fill="none"
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-7 left-[8%] hidden h-10 w-16 overflow-visible sm:block lg:-top-9 lg:left-[16%] lg:h-16 lg:w-24"
-              >
-                <path
-                  ref={(el) => {
-                    arrowPathRefs.current[0] = el;
-                  }}
-                  d="M8 10 C 30 6, 48 26, 44 48 C 42 58, 60 64, 92 54"
-                  stroke="#2b52d9"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-                <path
-                  ref={(el) => {
-                    arrowPathRefs.current[1] = el;
-                  }}
-                  d="M78 44 L 96 53 L 82 67"
-                  stroke="#2b52d9"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-
               <span className="relative inline-block text-ink">
                 I CREATE
-                {/* Hand-drawn marker underline under I CREATE */}
-                <svg
-                  viewBox="0 0 240 24"
-                  fill="none"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-1 left-0 h-3 w-full overflow-visible sm:-bottom-1.5 sm:h-4 lg:-bottom-2.5 lg:h-5"
-                >
-                  <path
-                    ref={underlinePathRef}
-                    d="M4 14 C 58 6, 124 20, 178 10 C 204 6, 224 12, 236 9"
-                    stroke="#f2a900"
-                    strokeWidth="6.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
               </span>
 
-              <span className="relative inline-block px-2.5 text-cinnabar sm:px-4 lg:px-5">
-                EXPERIENCES
-                {/* Hand-drawn organic oval loop circling EXPERIENCES */}
+              <span className="relative inline-block px-4 py-1 text-cinnabar sm:px-6 lg:px-7">
+                <span className="relative z-10 inline-block -rotate-2 font-hand text-[1.12em] font-semibold lowercase leading-[0.84]">
+                  experiences
+                </span>
+                {/* Clean single hand-drawn oval loop circling experiences */}
                 <svg
                   viewBox="0 0 420 128"
                   fill="none"
                   preserveAspectRatio="none"
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-x-[4%] -inset-y-[12%] h-[124%] w-[108%] overflow-visible"
+                  className="pointer-events-none absolute -inset-x-[4%] -inset-y-[10%] h-[120%] w-[108%] overflow-visible"
                 >
                   <path
                     ref={(el) => {
@@ -1084,98 +1017,6 @@ export default function ProjectsSection() {
                     strokeWidth="4.5"
                     strokeLinecap="round"
                   />
-                  <path
-                    ref={(el) => {
-                      loopPathRefs.current[1] = el;
-                    }}
-                    d="M66 116 C 148 126, 288 124, 356 106"
-                    stroke="#1c1b1a"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-
-                {/* Tiny hand-drawn energy rays / crown ticks above EXPERIENCES */}
-                <svg
-                  viewBox="0 0 80 42"
-                  fill="none"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-5 left-[38%] h-5 w-11 overflow-visible sm:-top-6 sm:h-7 sm:w-14 lg:-top-8 lg:h-9 lg:w-20"
-                >
-                  <path
-                    ref={(el) => {
-                      crownPathRefs.current[0] = el;
-                    }}
-                    d="M16 34 L 8 16"
-                    stroke="#f2a900"
-                    strokeWidth="4.2"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    ref={(el) => {
-                      crownPathRefs.current[1] = el;
-                    }}
-                    d="M40 30 L 40 6"
-                    stroke="#f2a900"
-                    strokeWidth="4.2"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    ref={(el) => {
-                      crownPathRefs.current[2] = el;
-                    }}
-                    d="M64 34 L 74 17"
-                    stroke="#f2a900"
-                    strokeWidth="4.2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-
-                {/* Hand-drawn sparkle burst drifting gently beside top-right */}
-                <svg
-                  viewBox="0 0 64 64"
-                  fill="none"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-4 -right-3 h-7 w-7 overflow-visible sm:-top-5 sm:-right-7 sm:h-10 sm:w-10 lg:-top-7 lg:-right-10 lg:h-14 lg:w-14"
-                >
-                  <g ref={sparkleGroupRef}>
-                    <path
-                      ref={(el) => {
-                        sparklePathRefs.current[0] = el;
-                      }}
-                      d="M32 4 C 34 20, 34 24, 32 60"
-                      stroke="#2b52d9"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      ref={(el) => {
-                        sparklePathRefs.current[1] = el;
-                      }}
-                      d="M4 32 C 22 30, 38 34, 60 31"
-                      stroke="#2b52d9"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      ref={(el) => {
-                        sparklePathRefs.current[2] = el;
-                      }}
-                      d="M15 16 L 23 24"
-                      stroke="#e33529"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      ref={(el) => {
-                        sparklePathRefs.current[3] = el;
-                      }}
-                      d="M49 48 L 41 40"
-                      stroke="#e33529"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                    />
-                  </g>
                 </svg>
               </span>
             </div>
@@ -1203,8 +1044,8 @@ export default function ProjectsSection() {
                     }}
                     className={`flex w-max whitespace-nowrap ${row.toneClass}`}
                   >
-                    <span className="shrink-0 pr-[0.3em]">
-                      {row.text.trimEnd()}
+                    <span className="inline-flex shrink-0 items-center">
+                      <WallRowWords row={row} />
                     </span>
                   </div>
                 </div>

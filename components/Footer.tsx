@@ -72,7 +72,7 @@ const DIRECTORY_RIGHT: DirectoryLink[] = [
   {
     label: "CV",
     index: "05",
-    href: "https://drive.google.com/file/d/1a6qU6DBITXM9pK8DKq9ZblSfT0H7oz2f/view?usp=sharing",
+    href: "https://drive.google.com/file/d/1SOAy-EGXITamXJIl_7hhHqgYMBHSDV33/view?usp=sharing",
     external: true,
   },
 ];
@@ -197,7 +197,7 @@ function SocialRollingLink({ item }: { item: SocialLink }) {
       <span
         aria-hidden="true"
         style={{
-          backgroundColor: item.hoverColor,
+          background: `linear-gradient(to right, ${item.hoverColor} 0%, ${item.hoverColor} 55%, ${item.hoverColor}2e 100%)`,
           transform: active ? "scaleX(1)" : "scaleX(0)",
           transitionProperty: "transform",
           transitionDuration: ROLL_DURATION,
@@ -209,11 +209,17 @@ function SocialRollingLink({ item }: { item: SocialLink }) {
   );
 }
 
-function DirectoryRollingLink({ item }: { item: DirectoryLink }) {
+function DirectoryRollingLink({
+  item,
+  className = "",
+}: {
+  item: DirectoryLink;
+  className?: string;
+}) {
   const { active, handlers } = useRollingHover();
 
   return (
-    <li>
+    <li className={className}>
       <a
         href={item.href}
         target={item.external ? "_blank" : undefined}
@@ -327,24 +333,29 @@ export default function Footer({ isSubPage = false }: { isSubPage?: boolean }) {
           <BackToTopButton isSubPage={isSubPage} />
 
           {!isSubPage && (
-            <div className="grid grid-cols-2 gap-x-8 gap-y-3.5 sm:gap-x-12 sm:gap-y-4 lg:gap-x-16">
-              <ul
-                aria-label="Site sections"
-                className="flex flex-col gap-3.5 sm:gap-4 lg:items-end"
-              >
-                {DIRECTORY_LEFT.map((item) => (
-                  <DirectoryRollingLink key={item.href} item={item} />
-                ))}
-              </ul>
-              <ul
-                aria-label="Selected live projects"
-                className="flex flex-col gap-3.5 sm:gap-4 lg:items-end"
-              >
-                {DIRECTORY_RIGHT.map((item) => (
-                  <DirectoryRollingLink key={item.href} item={item} />
-                ))}
-              </ul>
-            </div>
+            <ul
+              aria-label="Site directory"
+              className="grid grid-cols-2 gap-x-8 gap-y-3.5 sm:gap-x-12 sm:gap-y-4 lg:gap-x-16 lg:justify-items-end"
+            >
+              {DIRECTORY_LEFT.map((item, idx) => (
+                <DirectoryRollingLink
+                  key={item.href}
+                  item={item}
+                  className={`col-start-1 ${idx === 0 ? "row-start-1" : "row-start-2"}`}
+                />
+              ))}
+              {DIRECTORY_RIGHT.map((item, idx) => (
+                <DirectoryRollingLink
+                  key={item.href}
+                  item={item}
+                  className={
+                    item.external
+                      ? "col-start-1 row-start-3 lg:col-start-2 lg:row-start-3"
+                      : `col-start-2 ${idx === 0 ? "row-start-1" : "row-start-2"}`
+                  }
+                />
+              ))}
+            </ul>
           )}
         </div>
       </div>

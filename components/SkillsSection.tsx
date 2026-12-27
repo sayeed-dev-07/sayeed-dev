@@ -24,6 +24,12 @@ const PALETTE = {
 interface SkillGroup {
   id: string;
   label: string;
+  /** Optional handwritten word split inside the row title */
+  handWord?: string;
+  /** Optional subtle hand-drawn underline under the row title */
+  underlineTitle?: boolean;
+  /** Index of the featured pill styled with Caveat + hand-drawn SVG border loop */
+  featuredIdx: number;
   wipeBgClass: string;
   activeText: string;
   activeTagBorder: string;
@@ -34,10 +40,25 @@ interface SkillGroup {
   items: string[];
 }
 
+// Hand-drawn closed pill/loop paths (viewBox 0 0 180 52) so adjacent rows vary organically
+const BADGE_PATHS: readonly string[] = [
+  "M14 9 C 46 3, 134 4, 166 10 C 175 13, 176 37, 165 43 C 134 49, 44 48, 15 43 C 4 39, 4 14, 14 9 Z",
+  "M11 11 C 48 4, 132 5, 168 8 C 176 12, 175 39, 167 44 C 126 49, 48 47, 12 41 C 3 36, 4 16, 11 11 Z",
+  "M16 8 C 52 5, 128 3, 165 11 C 176 16, 175 38, 163 44 C 130 48, 46 49, 13 42 C 4 38, 5 12, 16 8 Z",
+  "M12 10 C 44 4, 136 6, 167 9 C 176 14, 174 37, 164 43 C 128 47, 42 49, 14 42 C 5 37, 4 15, 12 10 Z",
+];
+
+const TITLE_UNDERLINES: readonly string[] = [
+  "M3 9 C 42 4, 96 12, 137 6",
+  "M4 8 C 46 12, 92 4, 136 9",
+];
+
 const SKILL_GROUPS: SkillGroup[] = [
   {
     id: "languages",
     label: "Languages",
+    underlineTitle: true,
+    featuredIdx: 1,
     wipeBgClass: "bg-cinnabar",
     activeText: PALETTE.spring,
     activeTagBorder: "rgba(243, 243, 233, 0.45)",
@@ -50,6 +71,7 @@ const SKILL_GROUPS: SkillGroup[] = [
   {
     id: "frontend",
     label: "Frontend",
+    featuredIdx: 1,
     wipeBgClass: "bg-cobalt",
     activeText: PALETTE.spring,
     activeTagBorder: "rgba(243, 243, 233, 0.45)",
@@ -61,7 +83,9 @@ const SKILL_GROUPS: SkillGroup[] = [
   },
   {
     id: "backend-apis",
-    label: "Backend & APIs",
+    label: "Backend &",
+    handWord: "apis",
+    featuredIdx: 0,
     wipeBgClass: "bg-marigold",
     activeText: PALETTE.ink,
     activeTagBorder: "rgba(28, 27, 26, 0.35)",
@@ -74,6 +98,8 @@ const SKILL_GROUPS: SkillGroup[] = [
   {
     id: "database-orm",
     label: "Database & ORM",
+    underlineTitle: true,
+    featuredIdx: 0,
     wipeBgClass: "bg-ink",
     activeText: PALETTE.spring,
     activeTagBorder: "rgba(243, 243, 233, 0.35)",
@@ -85,7 +111,9 @@ const SKILL_GROUPS: SkillGroup[] = [
   },
   {
     id: "web-animation",
-    label: "Web Animation",
+    label: "Web",
+    handWord: "animation",
+    featuredIdx: 0,
     wipeBgClass: "bg-sail",
     activeText: PALETTE.ink,
     activeTagBorder: "rgba(28, 27, 26, 0.35)",
@@ -102,7 +130,9 @@ const SKILL_GROUPS: SkillGroup[] = [
   },
   {
     id: "tools-state",
-    label: "Tools & State",
+    label: "Tools &",
+    handWord: "state",
+    featuredIdx: 2,
     wipeBgClass: "bg-cherub",
     activeText: PALETTE.ink,
     activeTagBorder: "rgba(28, 27, 26, 0.35)",
@@ -128,11 +158,7 @@ export default function SkillsSection() {
   const lineRefs = useRef<(HTMLDivElement | null)[]>([]);
   const tagRefs = useRef<(HTMLLIElement | null)[][]>([]);
 
-  // Hand-drawn SVG stroke refs (only reveal animation in this section)
-  const underlineRef = useRef<SVGPathElement>(null);
-  const arrowRefs = useRef<(SVGPathElement | null)[]>([]);
-  const rayRefs = useRef<(SVGPathElement | null)[]>([]);
-  const sparkleRefs = useRef<(SVGPathElement | null)[]>([]);
+  // Hand-drawn SVG stroke ref (single oval loop around the handwritten accent word)
   const loopRefs = useRef<(SVGPathElement | null)[]>([]);
 
   const hoveredRowRef = useRef<number | null>(null);
@@ -158,26 +184,10 @@ export default function SkillsSection() {
         });
       });
 
-      const underline = underlineRef.current;
-      const arrows = arrowRefs.current.filter(
-        (el): el is SVGPathElement => el !== null
-      );
-      const rays = rayRefs.current.filter(
-        (el): el is SVGPathElement => el !== null
-      );
-      const sparkles = sparkleRefs.current.filter(
-        (el): el is SVGPathElement => el !== null
-      );
       const loops = loopRefs.current.filter(
         (el): el is SVGPathElement => el !== null
       );
-      const allStrokes = [
-        underline,
-        ...arrows,
-        ...rays,
-        ...sparkles,
-        ...loops,
-      ].filter((el): el is SVGPathElement => el !== null);
+      const allStrokes = loops;
 
       const mm = gsap.matchMedia();
 
@@ -210,67 +220,15 @@ export default function SkillsSection() {
             },
           });
 
-          if (underline) {
-            svgTl.to(
-              underline,
-              {
-                drawSVG: "0% 100%",
-                duration: 0.55,
-                ease: "power2.out",
-              },
-              0
-            );
-          }
-
-          if (arrows.length) {
-            svgTl.to(
-              arrows,
-              {
-                drawSVG: "0% 100%",
-                duration: 0.45,
-                stagger: 0.08,
-                ease: "power2.inOut",
-              },
-              0.12
-            );
-          }
-
           if (loops.length) {
             svgTl.to(
               loops,
               {
                 drawSVG: "0% 100%",
                 duration: 0.65,
-                stagger: 0.08,
                 ease: "power2.inOut",
               },
-              0.18
-            );
-          }
-
-          if (rays.length) {
-            svgTl.to(
-              rays,
-              {
-                drawSVG: "0% 100%",
-                duration: 0.36,
-                stagger: 0.06,
-                ease: "power2.out",
-              },
-              0.38
-            );
-          }
-
-          if (sparkles.length) {
-            svgTl.to(
-              sparkles,
-              {
-                drawSVG: "0% 100%",
-                duration: 0.36,
-                stagger: 0.05,
-                ease: "power2.out",
-              },
-              0.42
+              0.12
             );
           }
         }
@@ -306,13 +264,14 @@ export default function SkillsSection() {
       gsap.set(wipe, { y: 0, yPercent: 0, visibility: "visible" });
       if (title) gsap.set(title, { color: group.activeText });
       if (line) gsap.set(line, { backgroundColor: group.activeLine });
-      if (tags.length) {
-        gsap.set(tags, {
+      tags.forEach((tag) => {
+        const isHand = tag.dataset.handBadge === "true";
+        gsap.set(tag, {
           color: group.activeText,
-          borderColor: group.activeTagBorder,
+          borderColor: isHand ? PALETTE.clearBg : group.activeTagBorder,
           backgroundColor: PALETTE.clearBg,
         });
-      }
+      });
       return;
     }
 
@@ -351,12 +310,23 @@ export default function SkillsSection() {
     }
 
     if (tags.length) {
-      gsap.to(tags, {
-        color: group.activeText,
-        borderColor: group.activeTagBorder,
-        duration: 0.28,
-        ease: "power2.out",
-        overwrite: "auto",
+      tags.forEach((tag) => {
+        const isHand = tag.dataset.handBadge === "true";
+        if (reduced) {
+          gsap.set(tag, {
+            color: group.activeText,
+            borderColor: isHand ? PALETTE.clearBg : group.activeTagBorder,
+            backgroundColor: PALETTE.clearBg,
+          });
+        } else {
+          gsap.to(tag, {
+            color: group.activeText,
+            borderColor: isHand ? PALETTE.clearBg : group.activeTagBorder,
+            duration: 0.28,
+            ease: "power2.out",
+            overwrite: "auto",
+          });
+        }
       });
     }
   };
@@ -378,14 +348,16 @@ export default function SkillsSection() {
       gsap.set(wipe, { y: 0, yPercent: 101, visibility: "hidden" });
       if (title) gsap.set(title, { x: 0, color: PALETTE.ink });
       if (line) gsap.set(line, { backgroundColor: PALETTE.restLine });
-      if (tags.length) {
-        gsap.set(tags, {
+      tags.forEach((tag) => {
+        const isHand = tag.dataset.handBadge === "true";
+        gsap.set(tag, {
           y: 0,
+          scale: 1,
           color: PALETTE.ink,
-          borderColor: PALETTE.restBorder,
+          borderColor: isHand ? PALETTE.clearBg : PALETTE.restBorder,
           backgroundColor: PALETTE.clearBg,
         });
-      }
+      });
       return;
     }
 
@@ -423,14 +395,18 @@ export default function SkillsSection() {
     }
 
     if (tags.length) {
-      gsap.to(tags, {
-        y: 0,
-        color: PALETTE.ink,
-        borderColor: PALETTE.restBorder,
-        backgroundColor: PALETTE.clearBg,
-        duration: 0.26,
-        ease: "power2.out",
-        overwrite: "auto",
+      tags.forEach((tag) => {
+        const isHand = tag.dataset.handBadge === "true";
+        gsap.to(tag, {
+          y: 0,
+          scale: 1,
+          color: PALETTE.ink,
+          borderColor: isHand ? PALETTE.clearBg : PALETTE.restBorder,
+          backgroundColor: PALETTE.clearBg,
+          duration: 0.26,
+          ease: "power2.out",
+          overwrite: "auto",
+        });
       });
     }
   };
@@ -477,9 +453,26 @@ export default function SkillsSection() {
     const group = SKILL_GROUPS[rowIdx];
     if (!tag || !group) return;
 
+    const isHand = tag.dataset.handBadge === "true";
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
+
+    if (isHand) {
+      if (reduced) {
+        gsap.set(tag, { y: 0, scale: 1 });
+        return;
+      }
+      gsap.to(tag, {
+        y: -2,
+        scale: 1.05,
+        duration: 0.22,
+        ease: "power2.out",
+        overwrite: "auto",
+        force3D: true,
+      });
+      return;
+    }
 
     if (reduced) {
       gsap.set(tag, {
@@ -512,9 +505,14 @@ export default function SkillsSection() {
     const group = SKILL_GROUPS[rowIdx];
     if (!tag || !group) return;
 
+    const isHand = tag.dataset.handBadge === "true";
     const active = isRowActive(rowIdx);
     const nextColor = active ? group.activeText : PALETTE.ink;
-    const nextBorder = active ? group.activeTagBorder : PALETTE.restBorder;
+    const nextBorder = isHand
+      ? PALETTE.clearBg
+      : active
+        ? group.activeTagBorder
+        : PALETTE.restBorder;
 
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -523,6 +521,7 @@ export default function SkillsSection() {
     if (reduced) {
       gsap.set(tag, {
         y: 0,
+        scale: 1,
         backgroundColor: PALETTE.clearBg,
         borderColor: nextBorder,
         color: nextColor,
@@ -532,6 +531,7 @@ export default function SkillsSection() {
 
     gsap.to(tag, {
       y: 0,
+      scale: 1,
       backgroundColor: PALETTE.clearBg,
       borderColor: nextBorder,
       color: nextColor,
@@ -575,168 +575,36 @@ export default function SkillsSection() {
           id="skills-heading"
           className="font-impact text-[clamp(2.65rem,8vw,7.5rem)] uppercase leading-[0.88] tracking-[-0.02em] text-ink"
         >
-          {/* Line 1: WHAT I BUILD + hand-drawn crown rays, cobalt arrow & marigold underline */}
-          <span className="relative inline-block pb-1.5 sm:pb-2.5 lg:pb-3">
-            {/* Hand-drawn marigold crown rays above Line 1 */}
-            <svg
-              viewBox="0 0 80 42"
-              fill="none"
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-5 left-[38%] h-4 w-9 overflow-visible sm:-top-6 sm:h-6 sm:w-12 lg:-top-9 lg:h-8 lg:w-16"
-            >
-              <path
-                ref={(el) => {
-                  rayRefs.current[0] = el;
-                }}
-                d="M16 34 L 8 16"
-                stroke={PALETTE.marigold}
-                strokeWidth="4.2"
-                strokeLinecap="round"
-              />
-              <path
-                ref={(el) => {
-                  rayRefs.current[1] = el;
-                }}
-                d="M40 30 L 40 6"
-                stroke={PALETTE.marigold}
-                strokeWidth="4.2"
-                strokeLinecap="round"
-              />
-              <path
-                ref={(el) => {
-                  rayRefs.current[2] = el;
-                }}
-                d="M64 34 L 74 17"
-                stroke={PALETTE.marigold}
-                strokeWidth="4.2"
-                strokeLinecap="round"
-              />
-            </svg>
+          {/* Line 1: WHAT I BUILD */}
+          <span className="inline-block">What I Build</span>
 
-            <svg
-              viewBox="0 0 96 66"
-              fill="none"
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-4 -left-12 hidden h-8 w-12 overflow-visible sm:block lg:-top-6 lg:-left-20 lg:h-13 lg:w-20"
-            >
-              <path
-                ref={(el) => {
-                  arrowRefs.current[0] = el;
-                }}
-                d="M8 10 C 26 4, 48 18, 48 38 C 48 50, 66 54, 86 44"
-                stroke={PALETTE.cobalt}
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-              <path
-                ref={(el) => {
-                  arrowRefs.current[1] = el;
-                }}
-                d="M72 36 L 89 43 L 78 58"
-                stroke={PALETTE.cobalt}
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-
-            What I Build
-
-            <svg
-              viewBox="0 0 380 24"
-              fill="none"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-0 h-2 w-full overflow-visible sm:h-3 lg:h-4"
-            >
-              <path
-                ref={underlineRef}
-                d="M4 14 C 92 5, 198 20, 286 9 C 324 5, 352 12, 376 8"
-                stroke={PALETTE.marigold}
-                strokeWidth="6.5"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-
-          {/* Line 2: & SHIP WITH + hand-drawn loop & sparkle burst */}
-          <span className="mt-3 block sm:mt-4 lg:mt-6">
-            <span className="relative inline-block px-2.5 text-cinnabar sm:px-5">
-              &amp; Ship With
-
-              {/* Hand-drawn organic oval loop circling "& Ship With" */}
+          {/* Line 2: & ship (handwritten with single oval loop) WITH */}
+          <span className="mt-3 flex flex-wrap items-center justify-center gap-x-2.5 sm:mt-4 sm:gap-x-4 lg:mt-6 lg:gap-x-5">
+            <span>&amp;</span>
+            <span className="relative inline-block px-3.5 py-0.5 text-cinnabar sm:px-5 lg:px-6">
+              <span className="relative z-10 inline-block -rotate-2 font-hand text-[1.12em] font-semibold lowercase leading-[0.84]">
+                ship
+              </span>
+              {/* Single clean hand-drawn oval loop circling "ship" */}
               <svg
-                viewBox="0 0 420 128"
+                viewBox="0 0 220 112"
                 fill="none"
                 preserveAspectRatio="none"
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-[4%] -inset-y-[12%] h-[124%] w-[108%] overflow-visible"
+                className="pointer-events-none absolute -inset-x-[6%] -inset-y-[10%] h-[120%] w-[112%] overflow-visible"
               >
                 <path
                   ref={(el) => {
                     loopRefs.current[0] = el;
                   }}
-                  d="M46 20 C 148 2, 316 4, 386 30 C 424 44, 418 92, 368 108 C 292 130, 94 128, 30 102 C -12 84, 2 34, 62 18 C 122 4, 220 6, 286 14"
+                  d="M28 18 C 78 2, 162 4, 200 26 C 220 40, 218 82, 190 96 C 148 114, 52 112, 18 90 C -6 74, 2 30, 36 16 C 72 4, 128 6, 164 12"
                   stroke={PALETTE.cinnabar}
-                  strokeWidth="4.2"
-                  strokeLinecap="round"
-                />
-                <path
-                  ref={(el) => {
-                    loopRefs.current[1] = el;
-                  }}
-                  d="M72 117 C 154 126, 290 124, 358 106"
-                  stroke={PALETTE.ink}
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                />
-              </svg>
-
-              {/* Hand-drawn cobalt & cinnabar sparkle burst */}
-              <svg
-                viewBox="0 0 56 56"
-                fill="none"
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-3 -right-4 h-6 w-6 overflow-visible sm:-top-5 sm:-right-7 sm:h-8 sm:w-8 lg:-top-6 lg:-right-10 lg:h-10 lg:w-10"
-              >
-                <path
-                  ref={(el) => {
-                    sparkleRefs.current[0] = el;
-                  }}
-                  d="M28 4 C 30 18, 30 24, 28 52"
-                  stroke={PALETTE.cobalt}
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-                <path
-                  ref={(el) => {
-                    sparkleRefs.current[1] = el;
-                  }}
-                  d="M4 28 C 20 26, 36 30, 52 27"
-                  stroke={PALETTE.cobalt}
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-                <path
-                  ref={(el) => {
-                    sparkleRefs.current[2] = el;
-                  }}
-                  d="M13 13 L 20 20"
-                  stroke={PALETTE.cinnabar}
-                  strokeWidth="3.4"
-                  strokeLinecap="round"
-                />
-                <path
-                  ref={(el) => {
-                    sparkleRefs.current[3] = el;
-                  }}
-                  d="M43 43 L 36 36"
-                  stroke={PALETTE.cinnabar}
-                  strokeWidth="3.4"
+                  strokeWidth="4.5"
                   strokeLinecap="round"
                 />
               </svg>
             </span>
+            <span>With</span>
           </span>
         </h2>
       </div>
@@ -779,40 +647,93 @@ export default function SkillsSection() {
                   titleRefs.current[rowIdx] = el;
                 }}
                 style={{ color: PALETTE.ink }}
-                className="shrink-0 font-impact text-[clamp(1.85rem,3.8vw,3.75rem)] uppercase leading-[0.9] tracking-[-0.015em] will-change-transform"
+                className="relative inline-flex shrink-0 flex-wrap items-baseline gap-x-2.5 self-start pb-1 font-impact text-[clamp(1.85rem,3.8vw,3.75rem)] uppercase leading-[0.9] tracking-[-0.015em] will-change-transform lg:self-auto"
               >
-                {group.label}
+                <span>{group.label}</span>
+                {group.handWord && (
+                  <span className="inline-block -rotate-2 font-hand text-[1.12em] font-semibold lowercase leading-[0.82]">
+                    {group.handWord}
+                  </span>
+                )}
+                {group.underlineTitle && (
+                  <svg
+                    viewBox="0 0 140 14"
+                    fill="none"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 -bottom-0.5 h-2.5 w-full overflow-visible"
+                  >
+                    <path
+                      d={TITLE_UNDERLINES[rowIdx % TITLE_UNDERLINES.length]}
+                      stroke="currentColor"
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                )}
               </h3>
 
               <ul
-                aria-label={`${group.label} technologies`}
-                className="flex flex-wrap gap-2 sm:gap-2.5 lg:justify-end"
+                aria-label={`${group.label}${group.handWord ? ` ${group.handWord}` : ""} technologies`}
+                className="flex flex-wrap items-center gap-2 sm:gap-2.5 lg:justify-end"
               >
-                {group.items.map((item, tagIdx) => (
-                  <li
-                    key={item}
-                    ref={(el) => {
-                      if (!tagRefs.current[rowIdx]) {
-                        tagRefs.current[rowIdx] = [];
+                {group.items.map((item, tagIdx) => {
+                  const isFeatured = tagIdx === group.featuredIdx;
+                  const tiltDeg = rowIdx % 2 === 0 ? -1.8 : 1.6;
+                  return (
+                    <li
+                      key={item}
+                      ref={(el) => {
+                        if (!tagRefs.current[rowIdx]) {
+                          tagRefs.current[rowIdx] = [];
+                        }
+                        tagRefs.current[rowIdx][tagIdx] = el;
+                      }}
+                      data-hand-badge={isFeatured ? "true" : undefined}
+                      onPointerEnter={(e) =>
+                        handleTagPointerEnter(rowIdx, tagIdx, e)
                       }
-                      tagRefs.current[rowIdx][tagIdx] = el;
-                    }}
-                    onPointerEnter={(e) =>
-                      handleTagPointerEnter(rowIdx, tagIdx, e)
-                    }
-                    onPointerLeave={(e) =>
-                      handleTagPointerLeave(rowIdx, tagIdx, e)
-                    }
-                    style={{
-                      color: PALETTE.ink,
-                      borderColor: PALETTE.restBorder,
-                      backgroundColor: PALETTE.clearBg,
-                    }}
-                    className="rounded-full border px-3.5 py-1.5 font-social text-[11px] uppercase tracking-[0.06em] will-change-transform sm:px-4 sm:py-2 sm:text-xs"
-                  >
-                    {item}
-                  </li>
-                ))}
+                      onPointerLeave={(e) =>
+                        handleTagPointerLeave(rowIdx, tagIdx, e)
+                      }
+                      style={{
+                        color: PALETTE.ink,
+                        borderColor: isFeatured
+                          ? PALETTE.clearBg
+                          : PALETTE.restBorder,
+                        backgroundColor: PALETTE.clearBg,
+                        transform: isFeatured
+                          ? `rotate(${tiltDeg}deg)`
+                          : undefined,
+                      }}
+                      className={
+                        isFeatured
+                          ? "relative inline-flex items-center justify-center px-4 py-1.5 font-hand text-[1.2rem] font-semibold leading-none will-change-transform sm:px-4.5 sm:py-2 sm:text-[1.32rem]"
+                          : "rounded-full border px-3.5 py-1.5 font-social text-[11px] uppercase tracking-[0.06em] will-change-transform sm:px-4 sm:py-2 sm:text-xs"
+                      }
+                    >
+                      {isFeatured && (
+                        <svg
+                          viewBox="0 0 180 52"
+                          fill="none"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+                        >
+                          <path
+                            d={BADGE_PATHS[rowIdx % BADGE_PATHS.length]}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      )}
+                      <span className="relative z-10">{item}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
 

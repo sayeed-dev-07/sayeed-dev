@@ -125,7 +125,7 @@ export function HandDrawnCategoryLabel({ category }: { category: string }) {
     <div className="w-40 shrink-0">
       <h3
         style={{ color: tone.text }}
-        className="relative inline-block pb-1 font-hand text-[1.45rem] font-semibold leading-none tracking-[0.01em] [overflow-wrap:anywhere]"
+        className="relative inline-block pb-1 font-hand text-[1.45rem] font-semibold leading-none break-words"
       >
         {category}
         <svg
@@ -191,7 +191,7 @@ export function HandDrawnTechBadge({
           opacity="0.34"
         />
       </svg>
-      <span className="relative z-10 font-hand text-[1.24rem] font-semibold leading-[1.05] tracking-[0.01em] [overflow-wrap:anywhere] sm:text-[1.32rem]">
+      <span className="relative z-10 font-hand text-[1.24rem] font-semibold leading-[1.05] break-words sm:text-[1.32rem]">
         {label}
       </span>
     </li>

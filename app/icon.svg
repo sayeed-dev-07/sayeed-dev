@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Warm spring-cream organic paper badge -->
+  <path
+    d="M12 6 C 24 3, 44 3, 54 7 C 60 10, 61 24, 59 42 C 58 55, 53 60, 40 60 C 23 61, 10 59, 6 52 C 3 44, 4 22, 6 12 C 7 8, 9 7, 12 6 Z"
+    fill="#f3f3e9"
+    stroke="#1c1b1a"
+    stroke-width="3.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Hand-drawn messy hair tuft -->
+  <path
+    d="M15 24 C 15 15, 22 10, 31 11 C 34 7, 42 8, 45 13 C 50 14, 52 19, 50 25"
+    stroke="#1c1b1a"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M23 19 C 28 15, 36 15, 42 20"
+    stroke="#1c1b1a"
+    stroke-width="2.6"
+    stroke-linecap="round"
+  />
+  <!-- Friendly dot eyes -->
+  <circle cx="24.5" cy="33.5" r="3.4" fill="#1c1b1a" />
+  <circle cx="40" cy="32.5" r="3.4" fill="#1c1b1a" />
+  <!-- Tiny warm cheek dots -->
+  <circle cx="17.5" cy="39.5" r="3.2" fill="#f4ced3" />
+  <circle cx="46.5" cy="38.5" r="3.2" fill="#f4ced3" />
+  <!-- Hand-drawn cinnabar smile -->
+  <path
+    d="M22.5 43.5 C 27.5 50, 37.5 49.5, 42.5 42.5"
+    stroke="#e33529"
+    stroke-width="3.6"
+    stroke-linecap="round"
+  />
+</svg>

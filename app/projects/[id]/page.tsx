@@ -20,12 +20,35 @@ export async function generateMetadata({
   const project = getProjectById(id);
 
   if (!project) {
-    return { title: "Project Not Found — sayeed-dev" };
+    return { title: "Project Not Found" };
   }
 
+  const description = `${project.name}: ${project.type} built with ${project.tech.slice(0, 5).join(", ")}.`;
+
   return {
-    title: `${project.name} — sayeed-dev`,
-    description: `${project.name}: ${project.type} built with ${project.tech.slice(0, 4).join(", ")}.`,
+    title: project.name,
+    description,
+    alternates: {
+      canonical: `/projects/${project.id}`,
+    },
+    openGraph: {
+      type: "article",
+      title: `${project.name} — Sayeed Shorif`,
+      description,
+      url: `/projects/${project.id}`,
+      images: [
+        {
+          url: project.img,
+          alt: `${project.name} project preview`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${project.name} — Sayeed Shorif`,
+      description,
+      images: [project.img],
+    },
   };
 }
 
@@ -33,7 +56,7 @@ function ProjectDetailFallback() {
   return (
     <div
       aria-busy="true"
-      aria-label="Loading project case study"
+      aria-label="Loading project notes"
       className="relative min-h-dvh w-full bg-spring text-ink"
     >
       <div className="detail-hero-band fixed inset-x-0 top-0 z-0 w-full bg-ink/90" />

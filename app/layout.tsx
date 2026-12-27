@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Caveat, Homemade_Apple, Shadows_Into_Light } from "next/font/google";
 import localFont from "next/font/local";
 import CursorBall from "@/components/CursorBall";
@@ -41,9 +41,81 @@ const note = Shadows_Into_Light({
   display: "swap",
 });
 
+const SITE_URL = "https://sayeedshorif.vercel.app";
+const SITE_TITLE = "Sayeed Shorif — Full-Stack Next.js, PERN & AI Developer";
+const SITE_DESCRIPTION =
+  "Personal portfolio of Sayeed Shorif, a full-stack Next.js, PERN stack (PostgreSQL, Express, React, Node.js), and AI developer building fast, thoughtful web apps with smooth motion and clean interfaces.";
+
 export const metadata: Metadata = {
-  title: "sayeed-dev",
-  description: "Personal portfolio",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_TITLE,
+    template: "%s — Sayeed Shorif",
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: "Sayeed Shorif Portfolio",
+  authors: [{ name: "Sayeed Shorif", url: SITE_URL }],
+  creator: "Sayeed Shorif",
+  publisher: "Sayeed Shorif",
+  category: "technology",
+  keywords: [
+    "Sayeed Shorif",
+    "sayeed-dev",
+    "Full-Stack Developer",
+    "Next.js Developer",
+    "PERN Stack Developer",
+    "AI Developer",
+    "React Developer",
+    "TypeScript",
+    "PostgreSQL",
+    "Prisma",
+    "Express.js",
+    "Node.js",
+    "Tailwind CSS",
+    "GSAP",
+    "Web Animation",
+    "Portfolio",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: SITE_URL,
+    siteName: "Sayeed Shorif",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: "/images/hero.webp",
+        alt: "Sayeed Shorif — Full-Stack Next.js, PERN & AI Developer",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    creator: "@ShorifSaye76262",
+    images: ["/images/hero.webp"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f3f3e9",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({

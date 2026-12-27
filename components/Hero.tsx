@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { SplitText } from "gsap/SplitText";
@@ -17,6 +17,53 @@ gsap.registerPlugin(SplitText);
 const TAGLINE = "FULLSTACK DEVELOPER / PROGRAMMER";
 const DEFAULT_VISITOR = "FRIEND";
 const MAX_VISITOR_LENGTH = 18;
+const VISITOR_NAME_STORAGE_KEY = "sayeed-dev:visitor-name";
+
+const visitorListeners = new Set<() => void>();
+
+function sanitizeVisitorName(raw: string | null | undefined): string {
+  const cleaned = (raw ?? "").trim().toUpperCase().slice(0, MAX_VISITOR_LENGTH);
+  return cleaned || DEFAULT_VISITOR;
+}
+
+function subscribeVisitorName(onStoreChange: () => void) {
+  visitorListeners.add(onStoreChange);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === VISITOR_NAME_STORAGE_KEY) onStoreChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    visitorListeners.delete(onStoreChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getVisitorNameClient(): string {
+  try {
+    return sanitizeVisitorName(
+      window.localStorage.getItem(VISITOR_NAME_STORAGE_KEY)
+    );
+  } catch {
+    return DEFAULT_VISITOR;
+  }
+}
+
+function getVisitorNameServer(): string {
+  return DEFAULT_VISITOR;
+}
+
+function saveVisitorName(nextName: string) {
+  try {
+    if (nextName === DEFAULT_VISITOR) {
+      window.localStorage.removeItem(VISITOR_NAME_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(VISITOR_NAME_STORAGE_KEY, nextName);
+    }
+  } catch {
+    // Ignore storage errors (private mode / restricted context)
+  }
+  visitorListeners.forEach((listener) => listener());
+}
 
 // Tiny cloud accent path matching the Navbar logo mark
 const MINI_CLOUD_PATH =
@@ -34,7 +81,11 @@ function getVisitorFontSize(len: number): string {
 }
 
 export default function Hero({ startAnimation }: HeroProps) {
-  const [visitorName, setVisitorName] = useState(DEFAULT_VISITOR);
+  const visitorName = useSyncExternalStore(
+    subscribeVisitorName,
+    getVisitorNameClient,
+    getVisitorNameServer
+  );
   const [draftName, setDraftName] = useState(DEFAULT_VISITOR);
   const [isEditing, setIsEditing] = useState(false);
   const [animateNameKey, setAnimateNameKey] = useState(0);
@@ -57,7 +108,7 @@ export default function Hero({ startAnimation }: HeroProps) {
   const cloudRefs = useRef<(SVGSVGElement | null)[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const hasStartedRef = useRef(false);
+  const hasCompletedRef = useRef(false);
 
   // Focus & select the inline token input right when entering edit mode
   useEffect(() => {
@@ -98,10 +149,9 @@ export default function Hero({ startAnimation }: HeroProps) {
   };
 
   const commitEdit = () => {
-    const cleaned = draftName.trim().toUpperCase().slice(0, MAX_VISITOR_LENGTH);
-    const nextName = cleaned || DEFAULT_VISITOR;
+    const nextName = sanitizeVisitorName(draftName);
     const changed = nextName !== visitorName;
-    setVisitorName(nextName);
+    saveVisitorName(nextName);
     setDraftName(nextName);
     setIsEditing(false);
     if (changed) {
@@ -161,9 +211,9 @@ export default function Hero({ startAnimation }: HeroProps) {
     };
   }, []);
 
-  // Start hero entrance and character-by-character typing strictly after the preloader finishes
+  // Start hero entrance and character-by-character typing strictly after the preloader finishes (or immediately if skipped)
   useEffect(() => {
-    if (!startAnimation || hasStartedRef.current) return;
+    if (!startAnimation || hasCompletedRef.current) return;
 
     let cancelled = false;
     let typeTimer: number | null = null;
@@ -216,8 +266,7 @@ export default function Hero({ startAnimation }: HeroProps) {
     };
 
     const startHeroAnimation = async () => {
-      if (cancelled || hasStartedRef.current) return;
-      hasStartedRef.current = true;
+      if (cancelled || hasCompletedRef.current) return;
 
       const prefersReduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)"
@@ -249,6 +298,7 @@ export default function Hero({ startAnimation }: HeroProps) {
         setTypedCount(TAGLINE.length);
         setShowCursor(false);
         setIsCursorBlinking(false);
+        hasCompletedRef.current = true;
         return;
       }
 
@@ -256,9 +306,13 @@ export default function Hero({ startAnimation }: HeroProps) {
       if (document.fonts?.ready) {
         await document.fonts.ready;
       }
-      if (cancelled) return;
+      if (cancelled || hasCompletedRef.current) return;
 
-      tl = gsap.timeline();
+      tl = gsap.timeline({
+        onComplete: () => {
+          hasCompletedRef.current = true;
+        },
+      });
 
       // 1) Portrait wipes cleanly up into place via GPU clipPath + gentle transform
       if (portraitRef.current) {
@@ -323,9 +377,8 @@ export default function Hero({ startAnimation }: HeroProps) {
           scale: 0.4,
           at: 0.5,
         };
-        gsap.set(cloud, { opacity: 1 });
         tl?.call(() => playHeroCloudPop(i), undefined, origin.at);
-        tl?.from(
+        tl?.fromTo(
           cloud,
           {
             x: origin.x,
@@ -333,6 +386,13 @@ export default function Hero({ startAnimation }: HeroProps) {
             rotation: origin.rotation,
             scale: origin.scale,
             opacity: 0,
+          },
+          {
+            x: 0,
+            y: 0,
+            rotation: 0,
+            scale: 1,
+            opacity: 1,
             duration: 0.95,
             ease: "elastic.out(1, 0.55)",
           },
@@ -373,10 +433,11 @@ export default function Hero({ startAnimation }: HeroProps) {
         tl?.call(() => {
           soundCancels.push(playHeroTextReveal(wordIdx));
         }, undefined, at);
-        tl?.from(
+        tl?.fromTo(
           split.lines,
+          { yPercent: 112 },
           {
-            yPercent: 112,
+            yPercent: 0,
             duration: 0.78,
             ease: "expo.out",
             onComplete: () => {
